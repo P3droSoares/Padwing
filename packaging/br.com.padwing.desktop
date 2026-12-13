@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Padwing
+GenericName=Second monitor
+GenericName[pt_BR]=Segundo monitor
+Comment=Use an Android tablet as a second monitor over Wi-Fi
+Comment[pt_BR]=Use o tablet Android como segundo monitor pelo Wi-Fi
+Exec=/usr/bin/padwing %U
+Icon=br.com.padwing
+Terminal=false
+Categories=Utility;System;
+Keywords=monitor;display;tablet;screen;tela;padwing;
+StartupNotify=false
+X-KDE-Wayland-Interfaces=zkde_screencast_unstable_v1,org_kde_kwin_fake_input

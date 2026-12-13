@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="160" viewBox="0 0 560 160">
+  <defs>
+    <linearGradient id="pad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6BB1FF"/>
+      <stop offset="1" stop-color="#3A86F0"/>
+    </linearGradient>
+  </defs>
+  <rect width="560" height="160" rx="24" fill="#0B0D10"/>
+  <g transform="translate(22 14) scale(1.03)">
+    <path d="M70 40 C52 37 34 31 16 24 C24 40 44 52 70 55 Z" fill="#E8ECF1"/>
+    <path d="M70 60 C54 58 40 54 26 48 C33 61 48 70 70 73 Z" fill="#E8ECF1" opacity="0.78"/>
+    <path d="M70 78 C58 77 48 74 38 70 C44 80 54 87 70 90 Z" fill="#E8ECF1" opacity="0.56"/>
+    <rect x="68" y="30" width="44" height="68" rx="9" fill="url(#pad)"/>
+    <rect x="83" y="89" width="14" height="3" rx="1.5" fill="#0B0D10" opacity="0.5"/>
+  </g>
+  <text x="168" y="104" font-family="Inter, 'Noto Sans', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="76" font-weight="700" letter-spacing="-2" fill="#E8ECF1">Pad<tspan fill="#4C9FFF">wing</tspan></text>
+</svg>

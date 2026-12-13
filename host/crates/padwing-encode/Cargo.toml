@@ -1,0 +1,21 @@
+[package]
+name = "padwing-encode"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+build = "build.rs"
+
+[dependencies]
+anyhow.workspace = true
+tracing.workspace = true
+openh264 = { version = "0.9", default-features = false, features = ["source"] }
+
+[build-dependencies]
+bindgen = "0.72"
+
+[dev-dependencies]
+tracing-subscriber.workspace = true
+
+[lib]
+# The FFmpeg bindings carry C doc comments that rustdoc would try to run.
+doctest = false

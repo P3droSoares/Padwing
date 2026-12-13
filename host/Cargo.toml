@@ -1,0 +1,36 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/padwing-proto",
+    "crates/padwing-display",
+    "crates/padwing-encode",
+    "crates/padwing",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "LGPL-2.1-or-later"
+
+[workspace.dependencies]
+anyhow = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+wayland-client = "0.31"
+wayland-backend = "0.3"
+wayland-scanner = "0.31"
+padwing-proto = { path = "crates/padwing-proto" }
+padwing-display = { path = "crates/padwing-display" }
+padwing-encode = { path = "crates/padwing-encode" }
+padwing-net = { path = "crates/padwing-net" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "abort"
+
+[profile.dev.package."*"]
+opt-level = 2

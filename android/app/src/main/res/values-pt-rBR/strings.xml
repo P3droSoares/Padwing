@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">Conectar a um computador</string>
+    <string name="home_searching">Procurando computadores…</string>
+    <string name="home_paired">Pareado</string>
+    <string name="home_new">Novo</string>
+    <string name="home_offline">Não encontrado na rede</string>
+    <string name="home_help_title">Não encontrou?</string>
+    <string name="home_help_wifi">O computador e o tablet estão na mesma rede Wi‑Fi.</string>
+    <string name="home_help_usb">Ou pelo cabo USB: ligue o tablet no computador e ative Configurações › Conexões › Roteador Wi‑Fi e ancoragem › Ancoragem USB.</string>
+    <string name="home_help_open">O Padwing está aberto no computador (procure o ícone na bandeja do sistema).</string>
+    <string name="home_help_firewall">O firewall do computador libera as portas 47800 (TCP) e 47801 (UDP), além do mDNS (5353/UDP).</string>
+    <string name="home_type_ip">Digitar endereço IP</string>
+    <string name="home_auto_connect">Conectando a %1$s em %2$d s</string>
+    <string name="cancel">Cancelar</string>
+    <string name="connect">Conectar</string>
+    <string name="settings">Ajustes</string>
+    <string name="ip_dialog_title">Endereço do computador</string>
+    <string name="ip_dialog_hint">Por exemplo 192.168.0.10</string>
+    <string name="ip_dialog_body">O endereço aparece na janela do Padwing no computador.</string>
+
+    <string name="pair_title">Digite o código mostrado no computador</string>
+    <string name="pair_subtitle">Pareando com %1$s. Isso só é preciso uma vez.</string>
+    <string name="pair_wrong">Código incorreto. Restam %1$d tentativas.</string>
+    <string name="pair_wrong_one">Código incorreto. Resta 1 tentativa.</string>
+    <string name="pair_digit">Dígito %1$d</string>
+
+    <string name="step_connecting">Conectando…</string>
+    <string name="step_screen">Criando tela…</string>
+    <string name="step_video">Iniciando vídeo…</string>
+
+    <string name="reconnecting">Reconectando…</string>
+    <string name="reconnecting_long">O computador não responde. O Padwing continua tentando.</string>
+    <string name="back_home">Voltar ao início</string>
+    <string name="try_again">Tentar de novo</string>
+    <string name="unstable">Conexão instável</string>
+
+    <string name="panel_quality_good">Conexão boa</string>
+    <string name="panel_quality_fair">Conexão razoável</string>
+    <string name="panel_quality_poor">Conexão fraca</string>
+    <string name="panel_latency">%1$d ms</string>
+    <string name="panel_input_all">Toque: dedo e caneta</string>
+    <string name="panel_input_pen">Toque: só caneta</string>
+    <string name="panel_input_none">Toque: desligado</string>
+    <string name="settings_input">Toque na tela</string>
+    <string name="settings_input_desc">Só caneta ignora os dedos e a palma da mão, bom para desenhar. As barras do sistema continuam funcionando com o dedo. Três dedos abrem o painel rápido em qualquer modo.</string>
+    <string name="input_all">Dedo e caneta</string>
+    <string name="input_pen">Só caneta</string>
+    <string name="input_none">Desligado</string>
+    <string name="disconnect">Desconectar</string>
+    <string name="hint_panel">Toque com três dedos para abrir o painel rápido.</string>
+
+    <string name="profile_auto">Automático</string>
+    <string name="profile_sharp">Nitidez</string>
+    <string name="profile_smooth">Fluidez</string>
+
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_quality">Qualidade da imagem</string>
+    <string name="settings_quality_desc">Automático equilibra nitidez e fluidez conforme a sua rede.</string>
+    <string name="settings_auto_connect">Conectar automaticamente</string>
+    <string name="settings_auto_connect_desc">Ao abrir o Padwing, reconectar ao último computador.</string>
+    <string name="settings_orientation">Orientação</string>
+    <string name="orientation_landscape">Paisagem</string>
+    <string name="orientation_portrait">Retrato</string>
+    <string name="orientation_auto">Automática</string>
+    <string name="settings_paired">Computadores pareados</string>
+    <string name="settings_paired_none">Nenhum computador pareado ainda.</string>
+    <string name="settings_forget">Remover</string>
+    <string name="settings_forget_desc">Remover %1$s</string>
+    <string name="settings_advanced">Avançado</string>
+    <string name="settings_h264">Modo compatível (H.264)</string>
+    <string name="settings_h264_desc">Use se a imagem apresentar defeitos. Consome mais rede.</string>
+    <string name="settings_stats">Mostrar estatísticas sobre o vídeo</string>
+    <string name="settings_about">Sobre</string>
+    <string name="settings_about_text">Padwing %1$s — use este tablet como segundo monitor do seu computador Linux. O vídeo é criptografado de ponta a ponta na sua rede local.</string>
+    <string name="settings_decoder">Decodificador de vídeo: %1$s</string>
+    <string name="back">Voltar</string>
+
+    <string name="err_refused">O computador recusou a conexão. Abra o Padwing no PC e confira se “Permitir conexões” está ligado.</string>
+    <string name="err_timeout">O computador não respondeu. Confira se o PC e o tablet estão na mesma rede Wi‑Fi e se o firewall libera as portas 47800 e 47801.</string>
+    <string name="err_tls">Não foi possível criar uma conexão segura com o computador. Atualize o Padwing nos dois aparelhos.</string>
+    <string name="err_dropped">A conexão com o computador caiu (%1$s).</string>
+    <string name="err_version">Versões diferentes do Padwing no PC e no tablet. Atualize os dois.</string>
+    <string name="err_identity">A identidade de “%1$s” mudou. Se você reinstalou o Padwing no PC, remova o pareamento nos ajustes e pareie de novo.</string>
+    <string name="err_pin_3x">Código incorreto três vezes.</string>
+    <string name="err_pairing">Pareamento não concluído.</string>
+    <string name="err_host_ended">Desconectado pelo computador.</string>
+    <string name="err_surface">A tela de vídeo não ficou pronta.</string>
+    <string name="err_decoder">Este tablet não conseguiu iniciar o decodificador de vídeo.</string>
+    <string name="err_title">Não foi possível conectar</string>
+</resources>

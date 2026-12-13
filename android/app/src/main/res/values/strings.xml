@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Padwing</string>
+    <string name="home_title">Connect to a computer</string>
+    <string name="home_searching">Looking for computers…</string>
+    <string name="home_paired">Paired</string>
+    <string name="home_new">New</string>
+    <string name="home_offline">Not found on the network</string>
+    <string name="home_help_title">Can\'t find it?</string>
+    <string name="home_help_wifi">The computer and the tablet are on the same Wi‑Fi network.</string>
+    <string name="home_help_usb">Or over a USB cable: plug the tablet into the computer and turn on USB tethering in the tablet\'s network settings.</string>
+    <string name="home_help_open">Padwing is running on the computer (look for its icon in the system tray).</string>
+    <string name="home_help_firewall">The computer\'s firewall allows ports 47800 (TCP) and 47801 (UDP), plus mDNS (5353/UDP).</string>
+    <string name="home_type_ip">Type IP address</string>
+    <string name="home_auto_connect">Connecting to %1$s in %2$d s</string>
+    <string name="cancel">Cancel</string>
+    <string name="connect">Connect</string>
+    <string name="settings">Settings</string>
+    <string name="ip_dialog_title">Computer address</string>
+    <string name="ip_dialog_hint">For example 192.168.0.10</string>
+    <string name="ip_dialog_body">The address is shown in the Padwing window on the computer.</string>
+
+    <string name="pair_title">Enter the code shown on the computer</string>
+    <string name="pair_subtitle">Pairing with %1$s. This is only needed once.</string>
+    <string name="pair_wrong">Wrong code. %1$d attempts left.</string>
+    <string name="pair_wrong_one">Wrong code. 1 attempt left.</string>
+    <string name="pair_digit">Digit %1$d</string>
+
+    <string name="step_connecting">Connecting…</string>
+    <string name="step_screen">Creating the screen…</string>
+    <string name="step_video">Starting video…</string>
+
+    <string name="reconnecting">Reconnecting…</string>
+    <string name="reconnecting_long">The computer is not responding. Padwing keeps trying.</string>
+    <string name="back_home">Back to start</string>
+    <string name="try_again">Try again</string>
+    <string name="unstable">Unstable connection</string>
+
+    <string name="panel_quality_good">Good connection</string>
+    <string name="panel_quality_fair">Fair connection</string>
+    <string name="panel_quality_poor">Poor connection</string>
+    <string name="panel_latency">%1$d ms</string>
+    <string name="panel_input_all">Touch: fingers and pen</string>
+    <string name="panel_input_pen">Touch: pen only</string>
+    <string name="panel_input_none">Touch: off</string>
+    <string name="settings_input">Touch input</string>
+    <string name="settings_input_desc">Pen only ignores fingers and your palm, good for drawing. System bars still work with a finger. Three fingers open the quick panel in every mode.</string>
+    <string name="input_all">Fingers and pen</string>
+    <string name="input_pen">Pen only</string>
+    <string name="input_none">Off</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="hint_panel">Tap with three fingers to open the quick panel.</string>
+
+    <string name="profile_auto">Automatic</string>
+    <string name="profile_sharp">Sharpness</string>
+    <string name="profile_smooth">Smoothness</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_quality">Image quality</string>
+    <string name="settings_quality_desc">Automatic balances sharpness and smoothness for your network.</string>
+    <string name="settings_auto_connect">Connect automatically</string>
+    <string name="settings_auto_connect_desc">When Padwing opens, reconnect to the last computer.</string>
+    <string name="settings_orientation">Orientation</string>
+    <string name="orientation_landscape">Landscape</string>
+    <string name="orientation_portrait">Portrait</string>
+    <string name="orientation_auto">Automatic</string>
+    <string name="settings_paired">Paired computers</string>
+    <string name="settings_paired_none">No paired computers yet.</string>
+    <string name="settings_forget">Remove</string>
+    <string name="settings_forget_desc">Remove %1$s</string>
+    <string name="settings_advanced">Advanced</string>
+    <string name="settings_h264">Compatibility mode (H.264)</string>
+    <string name="settings_h264_desc">Use if the image shows artifacts. Uses more network.</string>
+    <string name="settings_stats">Show statistics over the video</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_text">Padwing %1$s — use this tablet as a second monitor for your Linux computer. Video is encrypted end to end on your local network.</string>
+    <string name="settings_decoder">Video decoder: %1$s</string>
+    <string name="back">Back</string>
+
+    <string name="err_refused">The computer refused the connection. Open Padwing on the computer and check that “Allow connections” is on.</string>
+    <string name="err_timeout">The computer did not respond. Check that both are on the same Wi‑Fi network and that the firewall allows ports 47800 and 47801.</string>
+    <string name="err_tls">Could not create a secure connection with the computer. Update Padwing on both devices.</string>
+    <string name="err_dropped">The connection with the computer was lost (%1$s).</string>
+    <string name="err_version">Padwing versions on the computer and tablet differ. Update both.</string>
+    <string name="err_identity">The identity of “%1$s” changed. If you reinstalled Padwing on the computer, remove the pairing in Settings and pair again.</string>
+    <string name="err_pin_3x">Wrong code three times.</string>
+    <string name="err_pairing">Pairing was not completed.</string>
+    <string name="err_host_ended">Disconnected by the computer.</string>
+    <string name="err_surface">The video surface was not ready.</string>
+    <string name="err_decoder">This tablet could not start the video decoder.</string>
+    <string name="err_title">Could not connect</string>
+</resources>

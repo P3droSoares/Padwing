@@ -1,0 +1,535 @@
+// Padwing — desktop window. Design tokens shared with the Android app (PLAN §8.2).
+
+export global Theme {
+    out property <color> bg: #0B0D10;
+    out property <color> surface: #14181D;
+    out property <color> raised: #1C2229;
+    out property <color> border: #2A323B;
+    out property <color> text: #E8ECF1;
+    out property <color> text2: #9AA5B1;
+    out property <color> accent: #4C9FFF;
+    out property <color> success: #3DD68C;
+    out property <color> warning: #F5B83D;
+    out property <color> error: #FF5D5D;
+    out property <length> r-card: 12px;
+    out property <length> r-pill: 24px;
+    out property <duration> anim: 200ms;
+}
+
+export struct Device {
+    fingerprint: string,
+    name: string,
+    model: string,
+    last_seen: string,
+}
+
+component Label inherits Text {
+    color: Theme.text;
+    font-size: 14px;
+    wrap: word-wrap;
+}
+
+component Caption inherits Text {
+    color: Theme.text2;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+component Button inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary: false;
+    in property <bool> danger: false;
+    in property <bool> enabled: true;
+    callback clicked;
+    height: 40px;
+    border-radius: Theme.r-pill;
+    background: !root.enabled ? Theme.raised
+        : root.primary ? (ta.pressed ? Theme.accent.darker(0.2) : ta.has-hover ? Theme.accent.brighter(0.1) : Theme.accent)
+        : (ta.pressed ? Theme.border : ta.has-hover ? Theme.raised.brighter(0.15) : Theme.raised);
+    border-width: root.primary ? 0 : 1px;
+    border-color: Theme.border;
+    animate background { duration: Theme.anim; }
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    forward-focus: fs;
+    fs := FocusScope {
+        key-pressed(e) => {
+            if root.enabled && (e.text == " " || e.text == "\n") { root.clicked(); return accept; }
+            reject
+        }
+    }
+    Rectangle {
+        border-radius: parent.border-radius;
+        border-width: fs.has-focus ? 2px : 0;
+        border-color: Theme.accent;
+    }
+    Text {
+        text: root.text;
+        color: !root.enabled ? Theme.text2 : root.primary ? #0B0D10 : root.danger ? Theme.error : Theme.text;
+        font-size: 14px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    ta := TouchArea {
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { if root.enabled { root.clicked(); } }
+    }
+}
+
+component Toggle inherits Rectangle {
+    in-out property <bool> checked;
+    in property <string> label;
+    in property <string> hint;
+    callback toggled(bool);
+    min-height: 48px;
+    accessible-role: switch;
+    accessible-checked: root.checked;
+    accessible-label: root.label;
+    accessible-action-default => { root.checked = !root.checked; root.toggled(root.checked); }
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Label { text: root.label; }
+            if root.hint != "": Caption { text: root.hint; }
+        }
+        Rectangle {
+            width: 44px;
+            height: 26px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 13px;
+            background: root.checked ? Theme.accent : Theme.border;
+            animate background { duration: Theme.anim; }
+            Rectangle {
+                width: 20px;
+                height: 20px;
+                border-radius: 10px;
+                y: 3px;
+                x: root.checked ? parent.width - self.width - 3px : 3px;
+                background: root.checked ? #0B0D10 : Theme.text2;
+                animate x { duration: Theme.anim; easing: ease-out; }
+            }
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.checked = !root.checked; root.toggled(root.checked); }
+    }
+}
+
+// Segmented control with up to 4 options.
+component Segmented inherits Rectangle {
+    in property <[string]> options;
+    in-out property <int> selected;
+    callback changed(int);
+    height: 36px;
+    border-radius: 18px;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: Theme.border;
+    accessible-role: tab-list;
+    HorizontalLayout {
+        padding: 3px;
+        spacing: 2px;
+        for opt[i] in root.options: Rectangle {
+            border-radius: 15px;
+            background: i == root.selected ? Theme.raised.brighter(0.2) : seg-ta.has-hover ? Theme.raised : transparent;
+            animate background { duration: Theme.anim; }
+            accessible-role: tab;
+            accessible-label: opt;
+            accessible-checked: i == root.selected;
+            accessible-action-default => { root.selected = i; root.changed(i); }
+            Text {
+                text: opt;
+                font-size: 13px;
+                font-weight: i == root.selected ? 600 : 400;
+                color: i == root.selected ? Theme.text : Theme.text2;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            seg-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.selected = i; root.changed(i); }
+            }
+        }
+    }
+}
+
+component Card inherits Rectangle {
+    vertical-stretch: 0;
+    background: Theme.surface;
+    border-radius: Theme.r-card;
+    border-width: 1px;
+    border-color: Theme.border;
+}
+
+// Monitor + tablet illustration, the tablet tinted by state.
+component Illustration inherits Rectangle {
+    in property <color> tint: Theme.accent;
+    in property <bool> pulse: false;
+    width: 132px;
+    height: 96px;
+    Rectangle {
+        x: 0; y: 6px;
+        width: 92px; height: 62px;
+        border-radius: 8px;
+        border-width: 6px;
+        border-color: Theme.text2;
+    }
+    Rectangle { x: 38px; y: 68px; width: 16px; height: 10px; background: Theme.text2; }
+    Rectangle { x: 26px; y: 78px; width: 40px; height: 5px; border-radius: 2.5px; background: Theme.text2; }
+    Rectangle {
+        x: 70px; y: 26px;
+        width: 62px; height: 70px;
+        border-radius: 10px;
+        background: Theme.bg;
+        Rectangle {
+            x: 5px; y: 5px;
+            width: parent.width - 10px; height: parent.height - 10px;
+            border-radius: 7px;
+            background: root.tint;
+            opacity: root.pulse ? (mod(animation-tick(), 1600ms) < 800ms ? 1.0 : 0.55) : 1.0;
+            animate opacity { duration: 800ms; easing: ease-in-out; }
+            animate background { duration: Theme.anim; }
+        }
+    }
+}
+
+component StatusDot inherits Rectangle {
+    in property <color> c;
+    width: 8px; height: 8px; border-radius: 4px; background: c;
+}
+
+component IconButton inherits Rectangle {
+    in property <string> glyph;
+    in property <string> label;
+    callback clicked;
+    width: 36px; height: 36px; border-radius: 18px;
+    background: ib-ta.has-hover ? Theme.raised : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    // Vector icons: font glyphs for these symbols vary a lot between systems.
+    Path {
+        visible: root.glyph == "settings";
+        width: 20px; height: 20px;
+        viewbox-width: 24; viewbox-height: 24;
+        fill: ib-ta.has-hover ? Theme.text : Theme.text2;
+        commands: "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.47.47 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.47.47 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z";
+    }
+    Path {
+        visible: root.glyph == "close";
+        width: 18px; height: 18px;
+        viewbox-width: 24; viewbox-height: 24;
+        fill: ib-ta.has-hover ? Theme.text : Theme.text2;
+        commands: "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
+    }
+    ib-ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component MainWindow inherits Window {
+    title: "Padwing";
+    icon: @image-url("../assets/br.com.padwing.svg");
+    preferred-width: 380px;
+    preferred-height: 560px;
+    min-width: 340px;
+    min-height: 480px;
+    background: Theme.bg;
+    default-font-size: 14px;
+
+    // ---- state from the daemon ----
+    in property <string> phase: "starting";     // starting|idle|pairing|connecting|connected|lingering|disabled|nodaemon
+    in property <string> host-name;
+    in property <string> addresses;
+    in property <string> device;
+    in property <string> device-model;
+    in property <string> pin;
+    in property <string> pin-display;
+    in property <int> pin-seconds-left;
+    in property <string> resolution;
+    in property <string> codec;
+    in property <string> encoder;
+    in property <int> latency-ms;
+    in property <float> mbps;
+    in property <float> fps-now;
+    in property <string> message;
+    in property <bool> has-input: true;
+    in-out property <bool> enabled: true;
+    in-out property <int> profile: 0;
+    in-out property <int> position: 0;          // 0 keep, 1 left, 2 right, 3 above, 4 below
+    in property <[Device]> devices;
+    in-out property <bool> autostart;
+    in-out property <int> encoder-choice: 0;    // auto, hardware, software
+    in-out property <int> codec-choice: 0;      // auto, hevc, h264
+    in-out property <int> fps-choice: 1;        // 30, 60
+    in property <string> version;
+    in-out property <bool> show-settings: false;
+
+    callback disconnect();
+    callback set-enabled(bool);
+    callback set-profile(int);
+    callback set-position(int);
+    callback open-display-settings();
+    callback forget(string);
+    callback set-autostart(bool);
+    callback set-encoder(int);
+    callback set-codec(int);
+    callback set-fps(int);
+    callback start-daemon();
+
+    VerticalLayout {
+        padding: 20px;
+        spacing: 16px;
+
+        // Header
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: space-between;
+            HorizontalLayout {
+                spacing: 10px;
+                Image { source: @image-url("../assets/br.com.padwing.svg"); width: 28px; height: 28px; }
+                VerticalLayout {
+                    alignment: center;
+                    Text { text: root.show-settings ? "Configurações" : "Padwing"; color: Theme.text; font-size: 20px; font-weight: 700; }
+                }
+            }
+            IconButton {
+                glyph: root.show-settings ? "close" : "settings";
+                label: root.show-settings ? "Fechar configurações" : "Configurações";
+                clicked => { root.show-settings = !root.show-settings; }
+            }
+        }
+
+        // Error / info banner
+        if root.message != "" && !root.show-settings: Rectangle {
+            background: Theme.error.with-alpha(0.12);
+            border-radius: Theme.r-card;
+            border-width: 1px;
+            border-color: Theme.error.with-alpha(0.4);
+            HorizontalLayout {
+                padding: 12px;
+                spacing: 10px;
+                Text { text: "!"; color: Theme.error; font-weight: 800; font-size: 16px; }
+                Label { text: root.message; font-size: 13px; }
+            }
+        }
+
+        // ================= main =================
+        if !root.show-settings: VerticalLayout {
+            spacing: 16px;
+            vertical-stretch: 1;
+
+            // ---- daemon not running ----
+            if root.phase == "nodaemon" || root.phase == "starting": VerticalLayout {
+                spacing: 16px;
+                alignment: center;
+                vertical-stretch: 1;
+                HorizontalLayout { alignment: center; Illustration { tint: Theme.border; pulse: root.phase == "starting"; } }
+                Label { text: root.phase == "starting" ? "Iniciando o serviço…" : "O serviço do Padwing não está rodando."; horizontal-alignment: center; }
+                if root.phase == "nodaemon": Button { text: "Iniciar"; primary: true; clicked => { root.start-daemon(); } }
+            }
+
+            // ---- waiting for a tablet ----
+            if root.phase == "idle" || root.phase == "disabled": VerticalLayout {
+                spacing: 16px;
+                vertical-stretch: 1;
+                VerticalLayout {
+                    spacing: 14px;
+                    alignment: center;
+                    vertical-stretch: 1;
+                    HorizontalLayout { alignment: center; Illustration { tint: root.enabled ? Theme.accent : Theme.border; pulse: root.enabled; } }
+                    Text {
+                        text: root.enabled ? "Abra o Padwing no tablet" : "Padwing desativado";
+                        color: Theme.text; font-size: 20px; font-weight: 600; horizontal-alignment: center;
+                    }
+                    Label {
+                        text: root.enabled ? "O PC e o tablet precisam estar na mesma rede Wi‑Fi. A conexão começa sozinha." : "Ative para que o tablet possa se conectar.";
+                        color: Theme.text2; horizontal-alignment: center;
+                    }
+                }
+                Card {
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 8px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            StatusDot { y: (parent.height - self.height) / 2; c: root.enabled ? Theme.success : Theme.text2; }
+                            Label { text: root.host-name; font-weight: 600; }
+                        }
+                        Caption { text: root.addresses == "" ? "Sem rede local detectada" : "Endereço para digitar no tablet: " + root.addresses; }
+                    }
+                }
+                Toggle {
+                    label: "Permitir conexões";
+                    checked <=> root.enabled;
+                    toggled(v) => { root.set-enabled(v); }
+                }
+            }
+
+            // ---- pairing ----
+            if root.phase == "pairing": VerticalLayout {
+                spacing: 18px;
+                alignment: center;
+                vertical-stretch: 1;
+                Text { text: "Parear com " + root.device; color: Theme.text; font-size: 20px; font-weight: 600; horizontal-alignment: center; wrap: word-wrap; }
+                Label { text: "Digite este código no tablet:"; color: Theme.text2; horizontal-alignment: center; }
+                Text {
+                    text: root.pin-display;
+                    color: Theme.text; font-size: 44px; font-weight: 700; letter-spacing: 4px;
+                    horizontal-alignment: center;
+                    accessible-label: "Código " + root.pin;
+                }
+                // countdown bar
+                Rectangle {
+                    height: 6px; border-radius: 3px; background: Theme.raised;
+                    Rectangle {
+                        x: 0; height: parent.height; border-radius: 3px;
+                        width: parent.width * clamp(root.pin-seconds-left / 60, 0, 1);
+                        background: root.pin-seconds-left > 10 ? Theme.accent : Theme.warning;
+                        animate width { duration: 1s; }
+                    }
+                }
+                Caption { text: "O código expira em " + root.pin-seconds-left + " s"; horizontal-alignment: center; }
+                Button { text: "Cancelar"; clicked => { root.disconnect(); } }
+            }
+
+            // ---- connecting ----
+            if root.phase == "connecting": VerticalLayout {
+                spacing: 14px;
+                alignment: center;
+                vertical-stretch: 1;
+                HorizontalLayout { alignment: center; Illustration { tint: Theme.warning; pulse: true; } }
+                Text { text: "Conectando " + root.device + "…"; color: Theme.text; font-size: 18px; font-weight: 600; horizontal-alignment: center; }
+                Caption { text: "Criando a tela e iniciando o vídeo"; horizontal-alignment: center; }
+            }
+
+            // ---- lingering ----
+            if root.phase == "lingering": VerticalLayout {
+                spacing: 14px;
+                alignment: center;
+                vertical-stretch: 1;
+                HorizontalLayout { alignment: center; Illustration { tint: Theme.warning; pulse: true; } }
+                Text { text: "Aguardando o tablet voltar…"; color: Theme.text; font-size: 18px; font-weight: 600; horizontal-alignment: center; }
+                Label { text: "A tela do tablet continua no lugar por alguns segundos para suas janelas não pularem de monitor."; color: Theme.text2; horizontal-alignment: center; }
+                Button { text: "Remover a tela agora"; clicked => { root.disconnect(); } }
+            }
+
+            // ---- connected ----
+            if root.phase == "connected": VerticalLayout {
+                spacing: 14px;
+                vertical-stretch: 1;
+                Card {
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 10px;
+                        HorizontalLayout {
+                            spacing: 12px;
+                            Rectangle {
+                                width: 40px; height: 40px; border-radius: 10px; background: Theme.success.with-alpha(0.15);
+                                Rectangle { width: 18px; height: 22px; border-radius: 4px; background: Theme.success; }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                Label { text: root.device; font-weight: 600; font-size: 16px; }
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    StatusDot { y: (parent.height - self.height) / 2; c: Theme.success; }
+                                    Caption { text: "Conectado · " + root.resolution; }
+                                }
+                            }
+                        }
+                        Rectangle { height: 1px; background: Theme.border; }
+                        HorizontalLayout {
+                            alignment: space-between;
+                            VerticalLayout { Caption { text: "Latência"; } Label { text: root.latency-ms > 0 ? root.latency-ms + " ms" : "—"; font-weight: 600; } }
+                            VerticalLayout { Caption { text: "Quadros/s"; } Label { text: round(root.fps-now); font-weight: 600; } }
+                            VerticalLayout { Caption { text: "Rede"; } Label { text: round(root.mbps * 10) / 10 + " Mbit/s"; font-weight: 600; } }
+                        }
+                        Caption { text: root.encoder + (root.has-input ? " · toque ativo" : " · toque indisponível"); }
+                    }
+                }
+                VerticalLayout {
+                    spacing: 6px;
+                    Caption { text: "Qualidade"; }
+                    Segmented {
+                        options: ["Automática", "Nitidez", "Fluidez"];
+                        selected <=> root.profile;
+                        changed(i) => { root.set-profile(i); }
+                    }
+                }
+                VerticalLayout {
+                    spacing: 6px;
+                    Caption { text: "Posição do tablet em relação ao monitor"; }
+                    Segmented {
+                        options: ["Esquerda", "Direita", "Acima", "Abaixo"];
+                        selected: root.position - 1;
+                        changed(i) => { root.position = i + 1; root.set-position(i + 1); }
+                    }
+                }
+                Rectangle { vertical-stretch: 1; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Button { text: "Mais opções de tela…"; clicked => { root.open-display-settings(); } }
+                    Button { text: "Desconectar"; danger: true; clicked => { root.disconnect(); } }
+                }
+            }
+        }
+
+        // ================= settings =================
+        if root.show-settings: Flickable {
+            vertical-stretch: 1;
+            VerticalLayout {
+                spacing: 16px;
+                Toggle {
+                    label: "Iniciar com a sessão";
+                    hint: "O serviço fica pronto na bandeja ao ligar o PC.";
+                    checked <=> root.autostart;
+                    toggled(v) => { root.set-autostart(v); }
+                }
+                Toggle {
+                    label: "Permitir conexões";
+                    checked <=> root.enabled;
+                    toggled(v) => { root.set-enabled(v); }
+                }
+                VerticalLayout {
+                    spacing: 8px;
+                    Text { text: "Tablets pareados"; color: Theme.text; font-size: 16px; font-weight: 600; }
+                    if root.devices.length == 0: Caption { text: "Nenhum tablet pareado ainda."; }
+                    for d in root.devices: Card {
+                        HorizontalLayout {
+                            padding: 12px;
+                            spacing: 10px;
+                            VerticalLayout {
+                                alignment: center;
+                                Label { text: d.name; font-weight: 600; }
+                                Caption { text: d.model + " · " + d.last_seen; }
+                            }
+                            Button { text: "Remover"; danger: true; width: 96px; height: 34px; clicked => { root.forget(d.fingerprint); } }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    spacing: 8px;
+                    Text { text: "Avançado"; color: Theme.text; font-size: 16px; font-weight: 600; }
+                    Caption { text: "Codificador"; }
+                    Segmented { options: ["Automático", "Placa de vídeo", "Processador"]; selected <=> root.encoder-choice; changed(i) => { root.set-encoder(i); } }
+                    Caption { text: "Formato de vídeo"; }
+                    Segmented { options: ["Automático", "HEVC", "H.264"]; selected <=> root.codec-choice; changed(i) => { root.set-codec(i); } }
+                    Caption { text: "Quadros por segundo"; }
+                    Segmented { options: ["30", "60"]; selected <=> root.fps-choice; changed(i) => { root.set-fps(i); } }
+                    Caption { text: "Valem a partir da próxima conexão."; }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    Text { text: "Sobre"; color: Theme.text; font-size: 16px; font-weight: 600; }
+                    Caption { text: "Padwing " + root.version + " · rede local, sem internet, sem telemetria."; }
+                    Caption { text: "Portas: TCP 47800 e UDP 47801."; }
+                }
+            }
+        }
+    }
+}

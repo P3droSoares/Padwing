@@ -1,0 +1,8 @@
+# Dev build environment. libclang comes from the pip wheel in /.devtools
+# (see scripts/setup-dev.sh); clang's builtin headers come from GCC.
+[env]
+LIBCLANG_PATH = { value = "../.devtools/venv/lib/python3.14/site-packages/clang/native", relative = true }
+BINDGEN_EXTRA_CLANG_ARGS = "-I/usr/lib/gcc/x86_64-pc-linux-gnu/16/include"
+PADWING_FFMPEG_PREFIX = { value = "third_party/build/prefix", relative = true }
+# nasm built into /.devtools: gives OpenH264 (software fallback) its SIMD code.
+NASM = { value = "../.devtools/nasm/bin/nasm", relative = true }

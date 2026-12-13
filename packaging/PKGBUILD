@@ -1,0 +1,23 @@
+# Arch Linux package for Padwing (Linux side). Build from the repository root:
+#   cd packaging && makepkg -si
+# The binary must already be built (scripts/build-release.sh), so this package
+# needs no network access and no build dependencies.
+pkgname=padwing
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Use an Android tablet as a second monitor over Wi-Fi (KDE Plasma, Wayland)"
+arch=('x86_64')
+license=('custom')
+depends=('pipewire' 'fontconfig' 'gcc-libs' 'kwin')
+optdepends=('nvidia-utils: hardware encoding (NVENC); without it Padwing encodes in software')
+source=()
+options=('!debug' '!strip')
+
+package() {
+    local root="$startdir/.."
+    install -Dm755 "$root/out/padwing" "$pkgdir/usr/bin/padwing"
+    install -Dm644 "$startdir/br.com.padwing.desktop" "$pkgdir/usr/share/applications/br.com.padwing.desktop"
+    install -Dm644 "$startdir/br.com.padwing.daemon.desktop" "$pkgdir/etc/xdg/autostart/br.com.padwing.daemon.desktop"
+    install -Dm644 "$root/host/crates/padwing/assets/br.com.padwing.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/br.com.padwing.svg"
+    install -Dm644 "$root/README.md" "$pkgdir/usr/share/doc/padwing/README.md"
+}

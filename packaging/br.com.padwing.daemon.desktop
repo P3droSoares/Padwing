@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Padwing (serviço)
+Exec=/usr/bin/padwing daemon
+Icon=br.com.padwing
+NoDisplay=true
+X-KDE-autostart-phase=2
+OnlyShowIn=KDE;

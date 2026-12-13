@@ -1,0 +1,19 @@
+[package]
+name = "padwing-display"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+tracing.workspace = true
+wayland-client.workspace = true
+wayland-backend.workspace = true
+wayland-scanner.workspace = true
+pipewire = "0.10"
+wayland-protocols = { version = "0.32", features = ["client", "unstable"] }
+libc = "0.2"
+
+[dev-dependencies]
+tracing-subscriber.workspace = true
+padwing-encode = { path = "../padwing-encode" }
