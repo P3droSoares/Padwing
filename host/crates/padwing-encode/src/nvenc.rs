@@ -69,6 +69,7 @@ pub(crate) fn probe(codec: Codec) -> bool {
         bitrate: 1_000_000,
         quality: 26,
         format: RawFormat::Bgrx,
+        high_quality: false,
     };
     let ok = NvencEncoder::new(&cfg).is_ok();
     unsafe { av_log_set_level(AV_LOG_ERROR as i32) };
@@ -127,7 +128,11 @@ impl NvencEncoder {
             me.apply_bitrate(cfg.bitrate);
 
             let p = c.priv_data;
-            set_opt(p, "preset", "p1");
+            set_opt(p, "preset", if cfg.high_quality { "p4" } else { "p1" });
+            if cfg.high_quality {
+                // Spatial AQ moves bits to flat areas, where blocking shows most.
+                set_opt(p, "spatial-aq", "1");
+            }
             set_opt(p, "tune", "ull");
             set_opt(p, "zerolatency", "1");
             set_opt(p, "delay", "0");

@@ -175,8 +175,10 @@ impl Compositor {
         scale: f64,
     ) -> Result<VirtualOutput> {
         let scale = scale.clamp(1.0, 4.0);
-        // The protocol takes the logical size and a scale; KWin renders
-        // logical * scale pixels.
+        // KWin (6.x) uses width x height as the output's pixel mode; the scale
+        // only sets the logical size. KWin may replace the scale with the one
+        // it saved for this output name: callers check `geometry()`.
+        let (pw, ph) = (width as i32, height as i32);
         let lw = (width as f64 / scale).round() as i32;
         let lh = (height as f64 / scale).round() as i32;
         let slot = Arc::new(StreamSlot {
@@ -188,15 +190,15 @@ impl Compositor {
             self.screencast.stream_virtual_output_with_description(
                 name.into(),
                 description.into(),
-                lw,
-                lh,
+                pw,
+                ph,
                 scale,
                 embedded,
                 &self.qh,
                 slot.clone(),
             )
         } else {
-            self.screencast.stream_virtual_output(name.into(), lw, lh, scale, embedded, &self.qh, slot.clone())
+            self.screencast.stream_virtual_output(name.into(), pw, ph, scale, embedded, &self.qh, slot.clone())
         };
         self.conn.flush()?;
 

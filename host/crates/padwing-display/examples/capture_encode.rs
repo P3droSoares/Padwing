@@ -31,7 +31,7 @@ fn main() -> anyhow::Result<()> {
             let mut g = enc2.lock().unwrap();
             if g.is_none() {
                 let fmt = match fr.format { PixelFormat::Bgrx => RawFormat::Bgrx, PixelFormat::Bgra => RawFormat::Bgra, PixelFormat::Rgbx => RawFormat::Rgbx, PixelFormat::Rgba => RawFormat::Rgba };
-                let cfg = EncoderConfig { codec: if soft { Codec::H264 } else { Codec::Hevc }, width: fr.width, height: fr.height, fps: 60, bitrate: 15_000_000, quality: 24, format: fmt };
+                let cfg = EncoderConfig { codec: if soft { Codec::H264 } else { Codec::Hevc }, width: fr.width, height: fr.height, fps: 60, bitrate: 15_000_000, quality: 24, format: fmt, high_quality: false };
                 *g = Some(create(&cfg, if soft { Backend::Software } else { Backend::Auto }).unwrap());
             }
             if let Ok(t) = std::env::var("REBR_AT") { let n: u64 = t.parse().unwrap(); if f2.load(Ordering::Relaxed) == n { println!("-> set_bitrate"); g.as_mut().unwrap().set_bitrate(14_000_000); } }

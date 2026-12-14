@@ -89,6 +89,7 @@ fn run(socket: Arc<UdpSocket>, rx: Receiver<SendMsg>, stats: Arc<SendStats>, rou
     let mut generation = 0u16;
     let mut next_id = 1u32;
     let mut history: VecDeque<Sent> = VecDeque::new();
+    let mut dump: Option<std::fs::File> = None;
     let mut buf = [0u8; MAX_DATAGRAM];
     let interval_us = 1_000_000 / fps.max(1) as u64;
     // Spread one frame's packets over a quarter of the frame interval.
@@ -108,6 +109,9 @@ fn run(socket: Arc<UdpSocket>, rx: Receiver<SendMsg>, stats: Arc<SendStats>, rou
         match msg {
             SendMsg::Stop => return,
             SendMsg::Reset { key, generation: g } => {
+                // Debug aid: PADWING_DUMP_VIDEO=<file> saves the stream exactly as
+                // clients decode it (Annex B), to measure quality on the PC.
+                dump = std::env::var_os("PADWING_DUMP_VIDEO").and_then(|p| std::fs::File::create(p).ok());
                 cipher = Some(VideoCipher::new(&key));
                 generation = g;
                 next_id = 1;
@@ -119,6 +123,10 @@ fn run(socket: Arc<UdpSocket>, rx: Receiver<SendMsg>, stats: Arc<SendStats>, rou
                 let id = next_id;
                 next_id = next_id.wrapping_add(1);
                 let flags = if f.keyframe { FLAG_KEYFRAME } else { 0 };
+                if let Some(d) = dump.as_mut() {
+                    use std::io::Write;
+                    let _ = d.write_all(&f.data);
+                }
                 let mut sealed = f.data;
                 c.seal(generation, id, flags, &mut sealed);
                 let base = Header {

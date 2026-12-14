@@ -382,7 +382,7 @@ impl Daemon {
             return Ok(());
         }
         let r = self.clone().session_inner(&mut rx, &mut tx, peer, &client_fp, &client_fp_raw, kill.clone(),
-            (device_name.clone(), model.clone(), width, height, dpi, refresh_hz, mask, profile), caps).await;
+            (device_name.clone(), model.clone(), width, height, dpi, refresh_hz, mask, profile), caps, client_kind == padwing_proto::control::caps::KIND_TV).await;
         {
             let mut a = self.active.lock().unwrap();
             if a.as_ref().is_some_and(|x| Arc::ptr_eq(&x.kill, &kill)) {
@@ -403,6 +403,7 @@ impl Daemon {
         kill: Arc<Notify>,
         hello: (String, String, u32, u32, u16, u16, u8, u8),
         caps: u8,
+        tv: bool,
     ) -> Result<()> {
         let (device_name, model, mut width, mut height, dpi, refresh_hz, mask, mut profile) = hello;
         let paired = self.paired.lock().unwrap().contains(client_fp);
@@ -435,7 +436,7 @@ impl Daemon {
         }
 
         // ---- video ----
-        let mut pipeline = match self.clone().make_pipeline(client_fp, &device_name, width, height, dpi, refresh_hz, mask, profile).await {
+        let mut pipeline = match self.clone().make_pipeline(client_fp, &device_name, width, height, dpi, refresh_hz, mask, profile, tv).await {
             Ok(p) => p,
             Err(e) => {
                 let msg = format!("Não foi possível criar a tela virtual: {e:#}");
@@ -566,7 +567,7 @@ impl Daemon {
                         }
                         Message::SetProfile(p) => {
                             profile = p.min(2);
-                            let pp = profile_params(profile, pipeline.params.width, pipeline.params.height, pipeline.params.fps);
+                            let pp = profile_params(profile, pipeline.params.width, pipeline.params.height, pipeline.params.fps, tv);
                             pipeline.ctl.quality.store(pp.cq, Ordering::Relaxed);
                             pipeline.params.max_bitrate = pp.max_bitrate;
                             abr = Abr::new(pp.max_bitrate);
@@ -581,7 +582,7 @@ impl Daemon {
                                 info!(w, h, "tablet girou: recriando a tela virtual");
                                 *self.binding.lock().unwrap() = None;
                                 let old = std::mem::replace(&mut pipeline,
-                                    match self.clone().make_pipeline(client_fp, &device_name, w, h, dpi, refresh_hz, mask, profile).await {
+                                    match self.clone().make_pipeline(client_fp, &device_name, w, h, dpi, refresh_hz, mask, profile, tv).await {
                                         Ok(p) => p,
                                         Err(e) => { end_msg = format!("Falha ao recriar a tela: {e:#}"); linger = false; break; }
                                     });
@@ -706,6 +707,7 @@ impl Daemon {
         refresh_hz: u16,
         mask: u8,
         profile: u8,
+        tv: bool,
     ) -> Result<VideoPipeline> {
         let cfg = self.cfg.lock().unwrap().clone();
         let width = width.clamp(320, 7680) & !1;
@@ -734,7 +736,7 @@ impl Daemon {
         if !hardware {
             fps = fps.min(30);
         }
-        let pp = profile_params(profile, width, height, fps);
+        let pp = profile_params(profile, width, height, fps, tv);
         let scale = if cfg.scale > 0.0 {
             cfg.scale
         } else {
@@ -751,6 +753,7 @@ impl Daemon {
             backend: cfg.encoder.clone(),
             description: format!("Padwing — {device_name}"),
             position: cfg.position,
+            high_quality: tv,
         };
         let socket = self.socket.clone();
         tokio::task::spawn_blocking(move || VideoPipeline::start(&comp, socket, params)).await?

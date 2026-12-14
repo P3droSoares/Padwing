@@ -103,11 +103,14 @@ pub struct ProfileParams {
     pub max_bitrate: u32,
 }
 
-pub fn profile_params(profile: u8, width: u32, height: u32, fps: u32) -> ProfileParams {
-    // ~0.12 bit per pixel at the cap for "automatic".
-    let base = (width as f64 * height as f64 * fps as f64 * 0.12).clamp(6e6, 40e6);
+pub fn profile_params(profile: u8, width: u32, height: u32, fps: u32, tv: bool) -> ProfileParams {
+    // Bits per pixel at the cap for "automatic": tablets show mostly desktop
+    // content up close (~0.12); a TV shows games full screen on a big panel,
+    // where motion needs about twice as much.
+    let (bpp, top) = if tv { (0.2, 60e6) } else { (0.12, 40e6) };
+    let base = (width as f64 * height as f64 * fps as f64 * bpp).clamp(6e6, top);
     match profile {
-        1 => ProfileParams { cq: 20, max_bitrate: (base * 1.5).min(60e6) as u32 },
+        1 => ProfileParams { cq: 20, max_bitrate: (base * 1.5).min(if tv { 80e6 } else { 60e6 }) as u32 },
         2 => ProfileParams { cq: 28, max_bitrate: (base * 0.7) as u32 },
         _ => ProfileParams { cq: 24, max_bitrate: base as u32 },
     }

@@ -70,6 +70,9 @@ pub struct EncoderConfig {
     /// Constant-quality target, 1 (best) ..= 51.
     pub quality: u8,
     pub format: RawFormat,
+    /// Spend more GPU time per frame for detail (TV, games). Costs ~1 ms of
+    /// encode latency on NVENC; ignored by the software encoder.
+    pub high_quality: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default)]

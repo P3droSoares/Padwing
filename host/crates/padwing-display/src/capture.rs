@@ -343,9 +343,12 @@ where
             Choice,
             Range,
             Rectangle,
+            // Exactly the client's size: KWin resizes a virtual output to
+            // whatever size the stream settles on, so a loose range can
+            // shrink it (e.g. a 4K output streamed at 1080p).
             spa::utils::Rectangle { width: size.0, height: size.1 },
-            spa::utils::Rectangle { width: 1, height: 1 },
-            spa::utils::Rectangle { width: 8192, height: 8192 }
+            spa::utils::Rectangle { width: size.0, height: size.1 },
+            spa::utils::Rectangle { width: size.0, height: size.1 }
         ),
         spa::pod::property!(
             spa::param::format::FormatProperties::VideoFramerate,

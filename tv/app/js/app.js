@@ -23,7 +23,18 @@ var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13, BACK: 10009, ESC: 
 function load(k, d) { try { var v = localStorage.getItem('pw.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem('pw.' + k, JSON.stringify(v)); } catch (e) {} }
 
-var settings = Object.assign({ res: '1920x1080', audio: 1, stats: 0, tipDone: false, profile: 0 }, load('settings', {}));
+var settings = Object.assign({ res: 'auto', audio: 1, stats: 0, tipDone: false, profile: 0 }, load('settings', {}));
+// v2: resolution follows the panel unless the user picks one (v1 saved 1080p by default).
+if (settings.v !== 2) { settings.res = 'auto'; settings.v = 2; save('settings', settings); }
+
+// Native size of the TV panel; 8K panels get 4K (the decoder's comfortable limit).
+function panelRes() {
+  try {
+    if (webapis.productinfo.is8KPanelSupported && webapis.productinfo.is8KPanelSupported()) return '3840x2160';
+    if (webapis.productinfo.isUdPanelSupported()) return '3840x2160';
+  } catch (e) {}
+  return '1920x1080';
+}
 var paired = load('hosts', {});          // id -> {id, name, fp, ip, port, last}
 var lastHostId = load('last', null);
 
@@ -245,7 +256,7 @@ function entryCancel() {
 
 function connectTo(h) {
   stopAuto();
-  var res = settings.res.split('x');
+  var res = (settings.res === 'auto' ? panelRes() : settings.res).split('x');
   session = { target: h, hostName: h.name || h.ip, state: 'connecting' };
   lastHostId = h.id;
   save('last', lastHostId);

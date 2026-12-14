@@ -26,6 +26,7 @@ pub struct PipelineParams {
     pub backend: String,
     pub description: String,
     pub position: Position,
+    pub high_quality: bool,
 }
 
 #[derive(Default)]
@@ -65,8 +66,11 @@ impl VideoPipeline {
         let output = comp
             .create_virtual_output("Padwing", &p.description, p.width, p.height, p.scale)
             .context("criar a tela virtual")?;
+        output.wait_geometry(Duration::from_secs(2));
+        // KWin restores the scale it saved for "Virtual-Padwing" (shared by
+        // every client), so set the one this client needs every time.
+        kscreen(&format!("output.{}.scale.{}", output.output_name(), p.scale));
         if p.position != Position::Keep {
-            output.wait_geometry(Duration::from_secs(2));
             apply_position(comp, &output.output_name(), p.position);
         }
         let ctl = Arc::new(EncodeControl::default());
@@ -105,6 +109,7 @@ impl VideoPipeline {
                     bitrate: ctl.bitrate.load(Ordering::Relaxed),
                     quality: q,
                     format: raw(fr.format),
+                    high_quality: params.high_quality,
                 };
                 match padwing_encode::create(&cfg, backend) {
                     Ok(e) => {
@@ -213,14 +218,17 @@ pub fn apply_position(comp: &Arc<Compositor>, me: &str, pos: Position) {
         Position::Above => (main.x, main.y - my.height),
         Position::Below => (main.x, main.y + main.height),
     };
-    let arg = format!("output.{me}.position.{x},{y}");
+    kscreen(&format!("output.{me}.position.{x},{y}"));
+}
+
+fn kscreen(arg: &str) {
     match std::process::Command::new("kscreen-doctor")
-        .arg(&arg)
+        .arg(arg)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .status()
     {
-        Ok(s) if s.success() => info!(arg, "posição aplicada"),
+        Ok(s) if s.success() => info!(arg, "configuração de tela aplicada"),
         Ok(s) => warn!(arg, ?s, "kscreen-doctor falhou"),
         Err(e) => warn!("kscreen-doctor indisponível: {e}"),
     }
