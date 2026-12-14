@@ -397,6 +397,7 @@ class Session : public std::enable_shared_from_this<Session> {
   };
   struct Retryable {
     std::string code;
+    std::string why = "";
   };
 
   void state(const std::string& s, const std::string& extra = "") {
@@ -412,11 +413,12 @@ class Session : public std::enable_shared_from_this<Session> {
       try {
         run_once(reconnect_since != 0, [&] { ever_streamed = true; reconnect_since = 0; backoff = 500; });
         if (stopped_) break;
-        throw Retryable{"dropped"};
+        throw Retryable{"dropped", "session ended"};
       } catch (const Fail& f) {
         if (!stopped_) state("failed", ",\"code\":" + jstr(f.code) + ",\"msg\":" + jstr(f.msg) + ",\"retry\":" + (f.retry ? "true" : "false"));
         break;
       } catch (const Retryable& r) {
+        log_line("connection lost: " + r.code + (r.why.empty() ? "" : " (" + r.why + ")"));
         conn_.close();
         stop_media();
         if (stopped_) break;
@@ -454,7 +456,7 @@ class Session : public std::enable_shared_from_this<Session> {
     for (;;) {
       if (rx_.size() >= 4) {
         uint32_t len = rd32(rx_.data());
-        if (len == 0 || len > kMaxFrame) throw Retryable{"dropped"};
+        if (len == 0 || len > kMaxFrame) throw Retryable{"dropped", "bad frame length"};
         if (rx_.size() >= 4 + len) {
           body_.assign(rx_.begin() + 4, rx_.begin() + 4 + len);
           rx_.erase(rx_.begin(), rx_.begin() + 4 + len);
@@ -463,7 +465,7 @@ class Session : public std::enable_shared_from_this<Session> {
       }
       uint8_t buf[16384];
       int n = conn_.read(buf, sizeof buf, timeout_ms);
-      if (n < 0) throw Retryable{"dropped"};
+      if (n < 0) throw Retryable{"dropped", "read: " + conn_.last_error()};
       if (n == 0) return false;
       rx_.insert(rx_.end(), buf, buf + n);
     }
@@ -473,7 +475,7 @@ class Session : public std::enable_shared_from_this<Session> {
   uint8_t wait_msg(int timeout_ms) {
     int64_t end = mono_us() + int64_t(timeout_ms) * 1000;
     while (!stopped_) {
-      if (!flush()) throw Retryable{"dropped"};
+      if (!flush()) throw Retryable{"dropped", "write: " + conn_.last_error()};
       if (read_msg(50)) {
         uint8_t t = body_[0];
         if (t == msg::kBye) handle_bye();
@@ -500,7 +502,7 @@ class Session : public std::enable_shared_from_this<Session> {
       case bye::kBusy: throw Fail{"busy", m, true};
       case bye::kRejected: throw Fail{"rejected", m, true};
       case bye::kNormal: throw Fail{"host_ended", m, true};
-      default: throw Retryable{"dropped"};
+      default: throw Retryable{"dropped", "bye"};
     }
   }
 
@@ -536,7 +538,7 @@ class Session : public std::enable_shared_from_this<Session> {
              .u8(caps::kKindTv)
              .u8(caps)
              .done());
-    if (wait_msg(10000) != msg::kWelcome) throw Retryable{"dropped"};
+    if (wait_msg(10000) != msg::kWelcome) throw Retryable{"dropped", "no welcome"};
     Reader w(body_.data() + 1, body_.size() - 1);
     uint16_t version = w.u16();
     std::string host_name = w.str(), host_id = w.str();
@@ -563,7 +565,7 @@ class Session : public std::enable_shared_from_this<Session> {
           // Keep answering pings while the user types (up to 60 s on the host).
           while (!has_pin_ && !stopped_) {
             l.unlock();
-            if (!flush()) throw Retryable{"dropped"};
+            if (!flush()) throw Retryable{"dropped", "write: " + conn_.last_error()};
             if (read_msg(100)) {
               if (body_[0] == msg::kBye) handle_bye();
               if (body_[0] == msg::kPing) {
@@ -626,7 +628,7 @@ class Session : public std::enable_shared_from_this<Session> {
 
     int64_t last_rx = mono_us(), last_ping = 0;
     while (!stopped_) {
-      if (!flush()) throw Retryable{"dropped"};
+      if (!flush()) throw Retryable{"dropped", "write: " + conn_.last_error()};
       bool got = read_msg(2);
       int64_t now = mono_us();
       if (got) {
@@ -661,7 +663,7 @@ class Session : public std::enable_shared_from_this<Session> {
           handle_bye();
         }
       }
-      if (now - last_rx > 4000000) throw Retryable{"dropped"};
+      if (now - last_rx > 4000000) throw Retryable{"dropped", "no message for 4 s"};
       if (now - last_ping >= 1000000) {
         last_ping = now;
         send(Writer(msg::kPing).u64(uint64_t(wall_us())).done());
@@ -700,7 +702,7 @@ class Session : public std::enable_shared_from_this<Session> {
     v.max_bitrate = r.u32();
     memcpy(v.key, r.take(32), 32);
     v.session_id = r.u32();
-    if (!r.ok) throw Retryable{"dropped"};
+    if (!r.ok) throw Retryable{"dropped", "bad message"};
     stop_media();
     MediaConfig mc;
     mc.codec = v.codec;

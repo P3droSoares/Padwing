@@ -299,6 +299,10 @@ impl Daemon {
             .await
             .with_context(|| format!("porta TCP {port} ocupada (outro Padwing rodando?)"))?;
         let acceptor = tokio_rustls::TlsAcceptor::from(crate::tls::server_config(&self.id)?);
+        // A previous run that crashed may have left the TV sound output as default.
+        if padwing_audio::AudioStream::available() {
+            tokio::task::spawn_blocking(padwing_audio::cleanup_stale);
+        }
         info!(port, "aguardando aparelhos");
         loop {
             let (tcp, peer) = listener.accept().await?;

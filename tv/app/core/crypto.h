@@ -74,9 +74,12 @@ class TlsConn {
   int read(uint8_t* buf, size_t n, int timeout_ms);
   bool write(const uint8_t* p, size_t n);
   void close();
+  // mbedTLS text of the last read/write failure (diagnostics).
+  std::string last_error() const;
 
  private:
   int fd_ = -1;
+  int last_err_ = 0;
   int timeout_ms_ = 1000;
   uint32_t peer_ip_ = 0;
   bool open_ = false;

@@ -62,16 +62,33 @@ fn mono_us() -> u64 {
     ts.tv_sec as u64 * 1_000_000 + ts.tv_nsec as u64 / 1000
 }
 
-/// Removes sinks left behind by a previous run that did not exit cleanly.
-fn unload_stale() {
+/// Where the user's own default output is remembered while ours is the
+/// default, so a crash of the daemon cannot leave the sound on the TV sink.
+fn saved_default_path() -> std::path::PathBuf {
+    let dir = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    dir.join("padwing-audio-default")
+}
+
+/// Removes sinks left behind by a previous run that did not exit cleanly and
+/// gives the default output back. Call at daemon start.
+pub fn cleanup_stale() {
     if let Ok(list) = pactl(&["list", "short", "modules"]) {
         for line in list.lines() {
             if line.contains("module-null-sink") && line.contains(&format!("sink_name={SINK_NAME}")) {
                 if let Some(id) = line.split_whitespace().next() {
                     let _ = pactl(&["unload-module", id]);
+                    info!("saída de som virtual antiga removida");
                 }
             }
         }
+    }
+    let path = saved_default_path();
+    if let Ok(prev) = std::fs::read_to_string(&path) {
+        let prev = prev.trim();
+        if !prev.is_empty() && pactl(&["set-default-sink", prev]).is_ok() {
+            info!(sink = prev, "saída de som padrão restaurada");
+        }
+        let _ = std::fs::remove_file(&path);
     }
 }
 
@@ -89,8 +106,13 @@ impl AudioStream {
         description: &str,
         make_default: bool,
     ) -> Result<Self> {
-        unload_stale();
+        cleanup_stale();
         let previous_default = pactl(&["get-default-sink"]).ok().filter(|s| !s.is_empty() && s != SINK_NAME);
+        if make_default {
+            if let Some(p) = &previous_default {
+                let _ = std::fs::write(saved_default_path(), p);
+            }
+        }
         let desc = description.replace(' ', "\\ ");
         let module = pactl(&[
             "load-module",
@@ -177,6 +199,7 @@ impl Drop for AudioStream {
             if let Err(e) = pactl(&["set-default-sink", prev]) {
                 warn!("restaurar saída de som: {e:#}");
             }
+            let _ = std::fs::remove_file(saved_default_path());
         }
         if let Some(m) = self.module.take() {
             if let Err(e) = pactl(&["unload-module", &m]) {

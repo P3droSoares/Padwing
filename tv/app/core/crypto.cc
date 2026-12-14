@@ -140,6 +140,8 @@ TlsConn::~TlsConn() {
   mbedtls_ssl_config_free(&conf_);
 }
 
+static std::string mbed_err(int e);
+
 int TlsConn::bio_send(void* ctx, const unsigned char* buf, size_t len) {
   TlsConn* c = (TlsConn*)ctx;
   int n = ::send(c->fd_, buf, len, 0);
@@ -165,7 +167,11 @@ static std::string mbed_err(int e) {
   return b;
 }
 
+std::string TlsConn::last_error() const { return last_err_ ? mbed_err(last_err_) : std::string(); }
+
 std::string TlsConn::connect(const std::string& ip, uint16_t port, Identity& id, Random& rng, int timeout_ms) {
+  close();
+  last_err_ = 0;
   fd_ = ::socket(AF_INET, SOCK_STREAM, 0);
   if (fd_ < 0) return "socket";
   sockaddr_in a{};
@@ -191,6 +197,7 @@ std::string TlsConn::connect(const std::string& ip, uint16_t port, Identity& id,
   mbedtls_ssl_conf_rng(&conf_, mbedtls_ctr_drbg_random, rng.drbg());
   mbedtls_ssl_conf_own_cert(&conf_, id.cert(), id.key());
   mbedtls_ssl_conf_read_timeout(&conf_, uint32_t(timeout_ms));
+  timeout_ms_ = timeout_ms;
   mbedtls_ssl_conf_session_tickets(&conf_, MBEDTLS_SSL_SESSION_TICKETS_DISABLED);
   int e = mbedtls_ssl_setup(&ssl_, &conf_);
   if (e) return "ssl_setup " + mbed_err(e);
@@ -218,6 +225,7 @@ int TlsConn::read(uint8_t* buf, size_t n, int timeout_ms) {
     if (r == MBEDTLS_ERR_SSL_TIMEOUT || r == MBEDTLS_ERR_SSL_WANT_READ || r == MBEDTLS_ERR_SSL_WANT_WRITE) return 0;
     // TLS 1.3 servers may send tickets at any time; they carry no data.
     if (r == MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET) continue;
+    last_err_ = r;
     return -1;
   }
 }
@@ -227,7 +235,7 @@ bool TlsConn::write(const uint8_t* p, size_t n) {
   while (n) {
     int r = mbedtls_ssl_write(&ssl_, p, n);
     if (r == MBEDTLS_ERR_SSL_WANT_WRITE || r == MBEDTLS_ERR_SSL_WANT_READ) continue;
-    if (r <= 0) return false;
+    if (r <= 0) { last_err_ = r; return false; }
     p += r;
     n -= size_t(r);
   }
@@ -239,6 +247,13 @@ void TlsConn::close() {
   open_ = false;
   if (fd_ >= 0) ::close(fd_);
   fd_ = -1;
+  // A reconnect must start from a fresh context: reusing one after its
+  // handshake makes the next connection skip the handshake.
+  mbedtls_ssl_free(&ssl_);
+  mbedtls_ssl_config_free(&conf_);
+  mbedtls_ssl_init(&ssl_);
+  mbedtls_ssl_config_init(&conf_);
+  timeout_ms_ = 1000;
 }
 
 // ---------------------------------------------------------------- StreamCipher
