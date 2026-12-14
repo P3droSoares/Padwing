@@ -299,7 +299,7 @@ impl Daemon {
             .await
             .with_context(|| format!("porta TCP {port} ocupada (outro Padwing rodando?)"))?;
         let acceptor = tokio_rustls::TlsAcceptor::from(crate::tls::server_config(&self.id)?);
-        info!(port, "aguardando tablets");
+        info!(port, "aguardando aparelhos");
         loop {
             let (tcp, peer) = listener.accept().await?;
             let _ = tcp.set_nodelay(true);
@@ -324,7 +324,7 @@ impl Daemon {
     async fn session(self: Arc<Self>, tls: TlsStream<TcpStream>, peer: SocketAddr) -> Result<()> {
         let client_fp_raw = {
             let (_, conn) = tls.get_ref();
-            let certs = conn.peer_certificates().ok_or_else(|| anyhow!("tablet sem certificado"))?;
+            let certs = conn.peer_certificates().ok_or_else(|| anyhow!("aparelho sem certificado"))?;
             padwing_proto::crypto::fingerprint(certs.first().ok_or_else(|| anyhow!("certificado vazio"))?.as_ref())
         };
         let client_fp = padwing_proto::crypto::fingerprint_hex(&client_fp_raw);
@@ -333,14 +333,25 @@ impl Daemon {
         let mut tx = MsgWriter { wr };
 
         let hello = tokio::time::timeout(Duration::from_secs(10), rx.next()).await.context("Hello não chegou")??;
-        let Message::Hello { version, device_name, model, width, height, dpi, refresh_hz, codec_mask: mask, profile } =
-            hello
+        let Message::Hello {
+            version,
+            device_name,
+            model,
+            width,
+            height,
+            dpi,
+            refresh_hz,
+            codec_mask: mask,
+            profile,
+            client_kind,
+            caps,
+        } = hello
         else {
             bail!("primeira mensagem não é Hello");
         };
-        info!(%peer, device_name, model, width, height, dpi, refresh_hz, mask, "tablet conectando");
+        info!(%peer, device_name, model, width, height, dpi, refresh_hz, mask, client_kind, caps, "aparelho conectando");
         if version != padwing_proto::PROTOCOL_VERSION {
-            tx.bye(bye::VERSION, "Versões diferentes do Padwing no PC e no tablet. Atualize os dois.").await;
+            tx.bye(bye::VERSION, "Versões diferentes do Padwing no PC e neste aparelho. Atualize os dois.").await;
             bail!("versão {version}");
         }
         if !self.cfg.lock().unwrap().enabled {
@@ -363,11 +374,11 @@ impl Daemon {
             }
         };
         if busy {
-            tx.bye(bye::BUSY, "O computador já está usando outro tablet como monitor.").await;
+            tx.bye(bye::BUSY, "O computador já está transmitindo para outro aparelho.").await;
             return Ok(());
         }
         let r = self.clone().session_inner(&mut rx, &mut tx, peer, &client_fp, &client_fp_raw, kill.clone(),
-            (device_name.clone(), model.clone(), width, height, dpi, refresh_hz, mask, profile)).await;
+            (device_name.clone(), model.clone(), width, height, dpi, refresh_hz, mask, profile), caps).await;
         {
             let mut a = self.active.lock().unwrap();
             if a.as_ref().is_some_and(|x| Arc::ptr_eq(&x.kill, &kill)) {
@@ -387,6 +398,7 @@ impl Daemon {
         client_fp_raw: &[u8; 32],
         kill: Arc<Notify>,
         hello: (String, String, u32, u32, u16, u16, u8, u8),
+        caps: u8,
     ) -> Result<()> {
         let (device_name, model, mut width, mut height, dpi, refresh_hz, mask, mut profile) = hello;
         let paired = self.paired.lock().unwrap().contains(client_fp);
@@ -453,7 +465,50 @@ impl Daemon {
             }
         };
         let cfg_msg = send_config(&mut pipeline);
+        // Sound first: the client sets up both tracks of its player at once.
+        let mut audio: Option<padwing_audio::AudioStream> = None;
+        if caps & padwing_proto::control::caps::AUDIO_PCM != 0 && padwing_audio::AudioStream::available() {
+            let acfg = padwing_audio::AudioConfig {
+                generation: 1,
+                key: padwing_proto::crypto::random_bytes::<32>(),
+            };
+            let socket = self.socket.clone();
+            let route = pipeline.sender.route.clone();
+            let target = Arc::new(std::sync::Mutex::new(None));
+            // Follow the video destination (set by the client's probe).
+            {
+                let t = target.clone();
+                let r = route.clone();
+                std::thread::Builder::new().name("padwing-audio-route".into()).spawn(move || {
+                    while Arc::strong_count(&t) > 1 {
+                        let v = *r.target.lock().unwrap();
+                        *t.lock().unwrap() = v;
+                        std::thread::sleep(Duration::from_millis(100));
+                    }
+                }).ok();
+            }
+            let desc = format!("Padwing — {device_name}");
+            let key = acfg.key;
+            match tokio::task::spawn_blocking(move || padwing_audio::AudioStream::start(&acfg, socket, target, &desc, true)).await? {
+                Ok(a) => {
+                    tx.send(&Message::AudioConfig {
+                        generation: 1,
+                        codec: padwing_proto::control::audio_codec::PCM_S16LE,
+                        sample_rate: padwing_audio::SAMPLE_RATE,
+                        channels: padwing_audio::CHANNELS,
+                        frame_samples: padwing_audio::FRAME_SAMPLES,
+                        audio_key: key,
+                    })
+                    .await?;
+                    audio = Some(a);
+                }
+                Err(e) => warn!("som para o aparelho indisponível: {e:#}"),
+            }
+        }
         tx.send(&cfg_msg).await?;
+        let mut pads: std::collections::HashMap<u8, padwing_input::VirtualPad> = std::collections::HashMap::new();
+        let pads_allowed = caps & padwing_proto::control::caps::GAMEPAD != 0;
+        let mut pads_failed = false;
         let enc_name = pipeline.ctl.encoder_name.lock().unwrap().clone();
         self.update_ui(|s| {
             s.phase = "connected".into();
@@ -482,7 +537,7 @@ impl Daemon {
                 m = rx.next() => {
                     let m = match m {
                         Ok(m) => m,
-                        Err(e) => { debug!("leitura: {e:#}"); end_msg = "Conexão com o tablet perdida.".into(); break; }
+                        Err(e) => { debug!("leitura: {e:#}"); end_msg = "Conexão com o aparelho perdida.".into(); break; }
                     };
                     last_rx = Instant::now();
                     match m {
@@ -533,7 +588,29 @@ impl Daemon {
                                 self.update_ui(|s| { s.width = pipeline.params.width; s.height = pipeline.params.height; });
                             }
                         }
-                        Message::Bye { message, .. } => { info!("tablet desconectou: {message}"); linger = false; break; }
+                        Message::GamepadAttach { index, present, name } if pads_allowed && index < 4 => {
+                            if present {
+                                if let std::collections::hash_map::Entry::Vacant(e) = pads.entry(index) {
+                                    match padwing_input::VirtualPad::new(&format!("Padwing {name}")) {
+                                        Ok(p) => { info!(index, name, "controle conectado"); e.insert(p); }
+                                        Err(err) => warn!("controle virtual: {err:#}"),
+                                    }
+                                }
+                            } else if pads.remove(&index).is_some() {
+                                info!(index, "controle desconectado");
+                            }
+                        }
+                        Message::GamepadState { index, buttons, axes, .. } if pads_allowed && index < 4 => {
+                            if !pads.contains_key(&index) && !pads_failed {
+                                match padwing_input::VirtualPad::new("Padwing Gamepad") {
+                                    Ok(p) => { pads.insert(index, p); }
+                                    // Do not retry on every state message (several per second).
+                                    Err(err) => { warn!("controle virtual: {err:#}"); pads_failed = true; }
+                                }
+                            }
+                            if let Some(p) = pads.get_mut(&index) { p.update(buttons, axes); }
+                        }
+                        Message::Bye { message, .. } => { info!("aparelho desconectou: {message}"); linger = false; break; }
                         _ => {}
                     }
                 }
@@ -544,7 +621,7 @@ impl Daemon {
                     break;
                 }
                 _ = tick.tick() => {
-                    if last_rx.elapsed() > Duration::from_secs(4) { end_msg = "O tablet parou de responder.".into(); break; }
+                    if last_rx.elapsed() > Duration::from_secs(4) { end_msg = "O aparelho parou de responder.".into(); break; }
                     if !pipeline.is_healthy() {
                         let why = pipeline.ctl.failed.lock().unwrap().clone().unwrap_or_else(|| "a tela virtual foi fechada".into());
                         tx.send(&Message::Status { code: status::DISPLAY_FAILED, message: why.clone() }).await.ok();
@@ -568,6 +645,10 @@ impl Daemon {
         if let Some(c) = &comp {
             touches.release_all(c);
         }
+        pads.clear();
+        if let Some(a) = audio.take() {
+            tokio::task::spawn_blocking(move || drop(a)).await.ok();
+        }
         {
             let mut b = self.binding.lock().unwrap();
             if b.as_ref().is_some_and(|x| x.session_id == session_id) {
@@ -586,7 +667,7 @@ impl Daemon {
             if let Some(o) = old {
                 tokio::task::spawn_blocking(move || drop(o));
             }
-            info!(linger_secs, "tablet sumiu: mantendo a tela virtual por alguns segundos");
+            info!(linger_secs, "aparelho sumiu: mantendo a tela virtual por alguns segundos");
             let d = self.clone();
             tokio::spawn(async move {
                 tokio::time::sleep(Duration::from_secs(linger_secs)).await;
@@ -691,8 +772,8 @@ impl Daemon {
             s.pin_seconds_left = 60;
         });
         crate::notify::send(
-            "Parear tablet",
-            &format!("Digite {} {} no tablet “{}”.", &pin[..3], &pin[3..], device_name),
+            "Parear aparelho",
+            &format!("Digite {} {} em “{}”.", &pin[..3], &pin[3..], device_name),
             true,
         );
         let expected = padwing_proto::crypto::pair_proof(&pin, nonce, &self.id.fingerprint, client_fp_raw);
@@ -710,7 +791,7 @@ impl Daemon {
                                     p.save()?;
                                 }
                                 tx.send(&Message::PairResult { ok: true, attempts_left: left }).await?;
-                                info!(device_name, "tablet pareado");
+                                info!(device_name, "aparelho pareado");
                                 crate::notify::close_pairing();
                                 return Ok(true);
                             }

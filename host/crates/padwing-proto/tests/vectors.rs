@@ -3,7 +3,7 @@
 
 use serde_json::{json, Value};
 use padwing_proto::control::InputEvent;
-use padwing_proto::crypto::{pair_proof, VideoCipher};
+use padwing_proto::crypto::{pair_proof, AudioCipher, VideoCipher};
 use padwing_proto::video::{fragment_count, write_fragment, Header, FLAG_KEYFRAME, MAX_DATAGRAM};
 use padwing_proto::Message;
 
@@ -25,6 +25,40 @@ fn messages() -> Vec<(&'static str, Message)> {
                 refresh_hz: 120,
                 codec_mask: 3,
                 profile: 1,
+                client_kind: 0,
+                caps: 0,
+            },
+        ),
+        (
+            "hello_tv",
+            Message::Hello {
+                version: 1,
+                device_name: "TV Samsung".into(),
+                model: "QN55QN83BAGXZD".into(),
+                width: 1920,
+                height: 1080,
+                dpi: 160,
+                refresh_hz: 60,
+                codec_mask: 3,
+                profile: 0,
+                client_kind: padwing_proto::control::caps::KIND_TV,
+                caps: padwing_proto::control::caps::AUDIO_PCM | padwing_proto::control::caps::GAMEPAD,
+            },
+        ),
+        ("gamepad_attach", Message::GamepadAttach { index: 0, present: true, name: "Xbox Wireless Controller".into() }),
+        (
+            "gamepad_state",
+            Message::GamepadState { index: 0, buttons: 0x0000_9001, axes: [-32767, 0, 1234, -1234, 32767, 0], time_us: 1_000_000 },
+        ),
+        (
+            "audio_config",
+            Message::AudioConfig {
+                generation: 2,
+                codec: padwing_proto::control::audio_codec::PCM_S16LE,
+                sample_rate: 48_000,
+                channels: 2,
+                frame_samples: 240,
+                audio_key: [0x22; 32],
             },
         ),
         ("pair_proof", Message::PairProof { hmac: [0xab; 32] }),
@@ -99,6 +133,11 @@ fn build() -> Value {
         })
         .collect();
 
+    // Audio: one 5 ms PCM frame.
+    let akey = [0x33u8; 32];
+    let pcm: Vec<u8> = (0..960u32).map(|i| (i * 7 % 256) as u8).collect();
+    let audio_packet = padwing_proto::video::encode_audio(&AudioCipher::new(&akey), 2, 77, 4321, &pcm);
+
     let proof = pair_proof("123456", &[1; 16], &[2; 32], &[3; 32]);
     json!({
         "version": 1,
@@ -119,6 +158,7 @@ fn build() -> Value {
                 port: 47800,
             })),
         },
+        "audio": {"key": hex(&akey), "generation": 2, "seq": 77, "capture_us": 4321, "plaintext": hex(&pcm), "packet": hex(&audio_packet)},
         "pairing": {"pin": "123456", "nonce": hex(&[1; 16]), "host_fp": hex(&[2; 32]), "client_fp": hex(&[3; 32]), "proof": hex(&proof)},
     })
 }

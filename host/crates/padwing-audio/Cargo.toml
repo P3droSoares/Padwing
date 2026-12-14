@@ -1,0 +1,12 @@
+[package]
+name = "padwing-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "PC sound to a Padwing client: virtual PipeWire sink, PCM capture, encrypted UDP"
+
+[dependencies]
+libc = "0.2"
+anyhow.workspace = true
+tracing.workspace = true
+padwing-proto.workspace = true

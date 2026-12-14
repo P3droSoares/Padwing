@@ -32,6 +32,7 @@ desktop space.
 - **Wi‑Fi or USB.** Works over the local network. Over a USB cable with USB tethering you get about 1 ms of network delay and no Wi‑Fi needed.
 - **Zero setup after pairing.** Open the app and it reconnects to the last PC. Hosts are found automatically (mDNS and UDP broadcast).
 - **Private.** Pairing with a 6‑digit code, TLS 1.3 with pinned certificates, video encrypted with AES‑256‑GCM. No accounts, no telemetry, no internet.
+- **Samsung TV too (experimental).** A Tizen app makes a Samsung TV (2021 or newer) another monitor, with the PC's sound and game controllers. See [docs/tv-setup.md](docs/tv-setup.md).
 - **Self‑contained.** One binary on Linux, one APK on the tablet. FFmpeg/NVENC and a software encoder (OpenH264) are built in. No NVIDIA card? It falls back to software encoding.
 
 ## Download
@@ -164,6 +165,7 @@ KWin fake input   ◀──────────── TLS 1.3 (TCP) ◀─�
 |---|---|
 | Samsung Galaxy Tab S6 (SM‑T865), Android 12 | Works: HEVC hardware decode, touch, rotation, Wi‑Fi and USB |
 | Android 15 emulator (Pixel Tablet) | Works |
+| Samsung QN55QN83BA TV (Tizen 6.5), TV app | Works: 1080p60 HEVC, sound. Controllers tested on the PC side only |
 | PC: Arch Linux, Plasma 6 Wayland, NVIDIA RTX 3060 | Works |
 
 Tried it on something else? Please [open an issue](https://github.com/P3droSoares/Padwing/issues/new/choose) and tell us, working or not. Details in [docs/devices.md](docs/devices.md).
@@ -182,13 +184,18 @@ The first run of `build-release.sh` creates an APK signing key in
 
 Tests: `cd host && cargo test` and `cd android && ./gradlew testDebugUnitTest`.
 
+Samsung TV app: `scripts/setup-tv-dev.sh`, then `tv/app/build.sh` (details in [docs/tv-setup.md](docs/tv-setup.md)).
+
 ```
 host/                       Rust workspace
   crates/padwing-proto      protocol: messages, crypto, UDP packets, reassembly
   crates/padwing-display    KWin: virtual output, PipeWire capture, input
   crates/padwing-encode     NVENC (static FFmpeg) and OpenH264
+  crates/padwing-audio      PC sound to the TV (PipeWire virtual output, PCM over UDP)
+  crates/padwing-input      virtual game controllers (uinput)
   crates/padwing            the binary: service, TLS, mDNS, tray, D‑Bus, Slint window
 android/                    Kotlin / Jetpack Compose app
+tv/                         Samsung TV (Tizen) app: web UI + C++/WebAssembly core
 docs/                       protocol, test vectors, measurements, design plan
 packaging/                  installer, desktop entries, Arch PKGBUILD
 ```
@@ -202,7 +209,8 @@ Help is welcome on any of these:
 - Zero‑copy capture (DMA‑BUF straight into the encoder)
 - VA‑API encoding for Intel and AMD GPUs
 - Pen pressure and tilt
-- Audio
+- Sound on the tablet (the TV already has it)
+- Samsung TV: app store release, 4K with zero‑copy capture
 
 ## Contributing
 

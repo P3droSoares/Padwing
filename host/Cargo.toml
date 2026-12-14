@@ -4,6 +4,8 @@ members = [
     "crates/padwing-proto",
     "crates/padwing-display",
     "crates/padwing-encode",
+    "crates/padwing-input",
+    "crates/padwing-audio",
     "crates/padwing",
 ]
 
@@ -23,6 +25,8 @@ wayland-scanner = "0.31"
 padwing-proto = { path = "crates/padwing-proto" }
 padwing-display = { path = "crates/padwing-display" }
 padwing-encode = { path = "crates/padwing-encode" }
+padwing-input = { path = "crates/padwing-input" }
+padwing-audio = { path = "crates/padwing-audio" }
 padwing-net = { path = "crates/padwing-net" }
 
 [profile.release]

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Padwing</title>
+<link rel="stylesheet" href="css/app.css">
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+</head>
+<body>
+<video id="video" autoplay></video>
+
+<!-- Home: computers on the network -->
+<section id="home" class="screen">
+  <header class="top">
+    <img class="logo" src="icon.png" alt="">
+    <h1>Padwing</h1>
+    <span class="sub" data-t="tagline"></span>
+  </header>
+  <div class="content">
+    <h2 data-t="computers"></h2>
+    <ul id="hosts" class="list" role="list"></ul>
+    <div id="nohosts" class="empty" hidden>
+      <p class="lead" data-t="searching"></p>
+      <ol class="checks">
+        <li data-t="check1"></li>
+        <li data-t="check2"></li>
+        <li data-t="check3"></li>
+      </ol>
+    </div>
+    <div id="autoconnect" class="banner" hidden role="status"></div>
+    <div class="actions">
+      <button class="btn focusable" id="btn-ip" data-t="type_ip"></button>
+      <button class="btn ghost focusable" id="btn-settings" data-t="settings"></button>
+    </div>
+  </div>
+</section>
+
+<!-- Number entry, shared by IP address and pairing code -->
+<section id="entry" class="screen" hidden>
+  <div class="center">
+    <h2 id="entry-title"></h2>
+    <p id="entry-hint" class="sub"></p>
+    <div id="entry-boxes" class="boxes" aria-live="polite"></div>
+    <p id="entry-error" class="error" role="alert"></p>
+    <div class="keypad" id="keypad">
+      <button class="key focusable">1</button><button class="key focusable">2</button><button class="key focusable">3</button>
+      <button class="key focusable">4</button><button class="key focusable">5</button><button class="key focusable">6</button>
+      <button class="key focusable">7</button><button class="key focusable">8</button><button class="key focusable">9</button>
+      <button class="key focusable" id="key-dot">.</button><button class="key focusable">0</button><button class="key focusable" id="key-del" data-aria="delete">⌫</button>
+    </div>
+    <div class="actions">
+      <button class="btn focusable" id="entry-ok" data-t="ok"></button>
+      <button class="btn ghost focusable" id="entry-cancel" data-t="cancel"></button>
+    </div>
+  </div>
+</section>
+
+<!-- Connecting steps -->
+<section id="connecting" class="screen" hidden>
+  <div class="center">
+    <h2 id="conn-title"></h2>
+    <ol class="steps" id="steps">
+      <li data-step="connecting" data-t="step_connecting"></li>
+      <li data-step="creating" data-t="step_creating"></li>
+      <li data-step="starting" data-t="step_starting"></li>
+    </ol>
+    <div class="actions"><button class="btn ghost focusable" id="conn-cancel" data-t="cancel"></button></div>
+  </div>
+</section>
+
+<!-- Failure -->
+<section id="failed" class="screen" hidden>
+  <div class="center">
+    <h2 data-t="failed_title"></h2>
+    <p id="fail-msg" class="lead" role="alert"></p>
+    <div class="actions">
+      <button class="btn focusable" id="fail-retry" data-t="retry"></button>
+      <button class="btn ghost focusable" id="fail-back" data-t="back"></button>
+    </div>
+  </div>
+</section>
+
+<!-- Settings -->
+<section id="settings" class="screen" hidden>
+  <header class="top"><h1 data-t="settings"></h1></header>
+  <div class="content cols">
+    <div class="group">
+      <h2 data-t="resolution"></h2>
+      <div class="choice" id="set-res">
+        <button class="opt focusable" data-v="3840x2160">4K</button>
+        <button class="opt focusable" data-v="2560x1440">1440p</button>
+        <button class="opt focusable" data-v="1920x1080">1080p</button>
+      </div>
+      <p class="sub" data-t="resolution_hint"></p>
+      <h2 data-t="sound"></h2>
+      <div class="choice" id="set-audio">
+        <button class="opt focusable" data-v="1" data-t="on"></button>
+        <button class="opt focusable" data-v="0" data-t="off"></button>
+      </div>
+      <h2 data-t="show_stats"></h2>
+      <div class="choice" id="set-stats">
+        <button class="opt focusable" data-v="1" data-t="on"></button>
+        <button class="opt focusable" data-v="0" data-t="off"></button>
+      </div>
+    </div>
+    <div class="group">
+      <h2 data-t="paired"></h2>
+      <ul id="paired" class="list small"></ul>
+      <h2 data-t="about"></h2>
+      <p class="sub" id="about"></p>
+    </div>
+  </div>
+  <div class="actions bottom"><button class="btn focusable" id="settings-back" data-t="back"></button></div>
+</section>
+
+<!-- Streaming overlays -->
+<div id="toast" class="toast" hidden role="status"></div>
+<div id="stats" class="stats" hidden></div>
+<div id="tip" class="card tip" hidden role="dialog">
+  <h3 data-t="tip_title"></h3>
+  <p data-t="tip_body"></p>
+  <button class="btn focusable" id="tip-ok" data-t="got_it"></button>
+</div>
+<div id="panel" class="panel" hidden role="dialog">
+  <h2 id="panel-host"></h2>
+  <div class="quality"><span id="q-bars" class="bars"><i></i><i></i><i></i></span><span id="q-text"></span></div>
+  <dl class="facts">
+    <dt data-t="delay"></dt><dd id="p-lat">—</dd>
+    <dt data-t="network"></dt><dd id="p-rtt">—</dd>
+    <dt data-t="picture"></dt><dd id="p-res">—</dd>
+    <dt data-t="controllers"></dt><dd id="p-pads">—</dd>
+  </dl>
+  <h3 data-t="profile"></h3>
+  <div class="choice" id="p-profile">
+    <button class="opt focusable" data-v="2" data-t="prof_latency"></button>
+    <button class="opt focusable" data-v="0" data-t="prof_balanced"></button>
+    <button class="opt focusable" data-v="1" data-t="prof_quality"></button>
+  </div>
+  <div class="actions">
+    <button class="btn danger focusable" id="p-disconnect" data-t="disconnect"></button>
+    <button class="btn ghost focusable" id="p-close" data-t="close"></button>
+  </div>
+</div>
+
+<script src="js/devlog.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

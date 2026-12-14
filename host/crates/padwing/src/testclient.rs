@@ -97,6 +97,8 @@ pub fn run(args: &[String]) -> Result<()> {
         }
         let t0 = Instant::now();
         send!(Message::Hello {
+            client_kind: 0,
+            caps: 0,
             version: 1,
             device_name: "Tablet de teste".into(),
             model: "test-client".into(),

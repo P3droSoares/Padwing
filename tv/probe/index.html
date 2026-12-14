@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Padwing Probe</title>
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+<style>
+ body{background:#0B0D10;color:#E8ECF1;font:28px sans-serif;margin:5%}
+ h1{color:#4C9FFF} pre{font-size:20px;white-space:pre-wrap;color:#9AA5B1}
+</style></head>
+<body>
+<h1>Padwing Probe</h1>
+<div id="st">Coletando…</div>
+<pre id="out"></pre>
+<script>
+// Phase 0 probe: collects what this TV supports and POSTs it to the PC.
+// The PC address is passed in the URL hash or falls back to the one below.
+var PC = (location.hash.slice(1) || '192.168.1.10') + ':47890';
+var r = {};
+function safe(name, f){ try { r[name] = f(); } catch(e){ r[name] = 'ERR ' + e; } }
+safe('userAgent', function(){ return navigator.userAgent; });
+safe('screen', function(){ return screen.width + 'x' + screen.height + ' dpr=' + devicePixelRatio; });
+safe('webassembly', function(){ return typeof WebAssembly; });
+safe('sharedArrayBuffer', function(){ return typeof SharedArrayBuffer; });
+safe('tizenPlatformVersion', function(){ return tizen.systeminfo.getCapability('http://tizen.org/feature/platform.version'); });
+safe('tizenWebApiVersion', function(){ return tizen.systeminfo.getCapability('http://tizen.org/feature/platform.web.api.version'); });
+safe('modelCode', function(){ return webapis.productinfo.getModelCode(); });
+safe('firmware', function(){ return webapis.productinfo.getFirmware(); });
+safe('uhd', function(){ return webapis.productinfo.isUdPanelSupported(); });
+safe('8k', function(){ return webapis.productinfo.is8KPanelSupported && webapis.productinfo.is8KPanelSupported(); });
+safe('webapisVersion', function(){ return webapis.productinfo.getVersion(); });
+safe('gamepads', function(){ var g = navigator.getGamepads ? navigator.getGamepads() : null; if(!g) return 'no API'; var a=[]; for (var i=0;i<g.length;i++) if (g[i]) a.push(g[i].id + ' btn=' + g[i].buttons.length + ' axes=' + g[i].axes.length + ' map=' + g[i].mapping); return a; });
+safe('mse_hevc_2160p60', function(){ return window.MediaSource && MediaSource.isTypeSupported('video/mp4; codecs="hvc1.1.6.L153.B0"; width=3840; height=2160; framerate=60'); });
+safe('mse_h264_1080p60', function(){ return window.MediaSource && MediaSource.isTypeSupported('video/mp4; codecs="avc1.640033"; width=1920; height=1080; framerate=60'); });
+safe('mse_opus', function(){ return window.MediaSource && MediaSource.isTypeSupported('audio/webm; codecs="opus"'); });
+safe('tizentvwasm', function(){ return typeof tizentvwasm; });
+safe('emss', function(){ return (typeof tizentvwasm !== 'undefined') ? Object.keys(tizentvwasm) : 'absent'; });
+safe('supportedKeys', function(){ return tizen.tvinputdevice.getSupportedKeys().map(function(k){return k.name;}).join(','); });
+
+function send(){
+  document.getElementById('out').textContent = JSON.stringify(r, null, 1);
+  var x = new XMLHttpRequest();
+  x.open('POST', 'http://' + PC + '/probe');
+  x.onload = function(){ document.getElementById('st').textContent = 'Enviado ao PC ' + PC; };
+  x.onerror = function(){ document.getElementById('st').textContent = 'Falha ao enviar para ' + PC; };
+  x.send(JSON.stringify(r));
+}
+// Gamepads show up only after a button press: report again for 20 s.
+send();
+var n = 0, t = setInterval(function(){
+  safe('gamepads', function(){ var g = navigator.getGamepads(); var a=[]; for (var i=0;i<g.length;i++) if (g[i]) a.push(g[i].id + ' btn=' + g[i].buttons.length + ' axes=' + g[i].axes.length + ' map=' + g[i].mapping); return a; });
+  if (++n % 4 === 0) send();
+  if (n > 40) clearInterval(t);
+}, 500);
+// WASM probe: player features and sockets. Lines "key=value" go into r.wasm.
+r.wasm = [];
+var Module = {
+  print: function(t){ r.wasm.push(t); document.getElementById('out').textContent = r.wasm.join('\n'); if (t === 'probe.done') send(); },
+  printErr: function(t){ r.wasm.push('ERR ' + t); },
+  onRuntimeInitialized: function(){ r.wasm.push('runtime ok'); Module.callMain([PC.split(':')[0]]); },
+  onAbort: function(w){ r.wasm.push('ABORT ' + w); send(); }
+};
+var sc = document.createElement('script'); sc.src = 'probe.js';
+sc.onerror = function(){ r.wasm.push('probe.js failed to load'); send(); };
+document.body.appendChild(sc);
+setTimeout(function(){ r.wasm.push('timeout 40s'); send(); }, 40000);
+document.addEventListener('keydown', function(e){ if (e.keyCode === 10009) tizen.application.getCurrentApplication().exit(); });
+</script>
+</body></html>

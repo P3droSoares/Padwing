@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Padwing Latency</title>
+<style>
+ html,body{margin:0;background:#000;overflow:hidden}
+ video{position:fixed;left:0;top:0;width:100vw;height:100vh;background:#000}
+ #log{position:fixed;left:2%;bottom:2%;color:#9AA5B1;font:18px monospace;white-space:pre;background:rgba(0,0,0,.55);padding:6px 10px;max-height:40vh;overflow:hidden}
+</style></head>
+<body>
+<video id="video" autoplay></video>
+<div id="log"></div>
+<script>
+// PC address in the URL hash (default below).
+var a = [(location.hash.slice(1) || '192.168.1.10')];  // PC address; stream config comes from the PC
+var lines = [];
+function log(t){ lines.push(t); if (lines.length > 14) lines.shift(); document.getElementById('log').textContent = lines.join('\n');
+  try { var x = new XMLHttpRequest(); x.open('POST', 'http://' + a[0] + ':47890/log'); x.send(t); } catch(e){} }
+var Module = {
+  print: log, printErr: function(t){ log('ERR ' + t); },
+  onRuntimeInitialized: function(){ Module.callMain(a); },
+  onAbort: function(w){ log('ABORT ' + w); }
+};
+document.addEventListener('keydown', function(e){
+  if (e.keyCode === 10009) tizen.application.getCurrentApplication().exit();
+  if (e.keyCode === 13) { var l = document.getElementById('log'); l.style.display = l.style.display === 'none' ? '' : 'none'; }
+});
+var sc = document.createElement('script'); sc.src = 'player.js'; document.body.appendChild(sc);
+</script>
+</body></html>

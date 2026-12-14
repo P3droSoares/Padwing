@@ -27,9 +27,16 @@ class VectorsTest {
             val dec = FrameDecoder()
             dec.push(bytes, 0, bytes.size)
             val m = dec.next() ?: error("no message for ${o.getString("name")}")
+            if (o.getString("name") in tvOnly) {
+                // TV extensions: the tablet must read them without failing, and ignore what it does not know.
+                if (o.getString("name") == "hello_tv") assertEquals(1920, (m as Message.Hello).width)
+                continue
+            }
             assertArrayEquals("re-encode ${o.getString("name")}", bytes, m.encode())
         }
     }
+
+    private val tvOnly = setOf("hello_tv", "gamepad_attach", "gamepad_state", "audio_config")
 
     @Test
     fun streamConfigFields() {

@@ -73,6 +73,38 @@ impl VideoCipher {
     }
 }
 
+/// `"padw-a1" ‖ generation ‖ seq` (§5.4). Audio has its own key, so its
+/// nonces never collide with video nonces.
+pub fn audio_aad(generation: u16, seq: u32) -> [u8; 13] {
+    let mut a = [0u8; 13];
+    a[..7].copy_from_slice(b"padw-a1");
+    a[7..9].copy_from_slice(&generation.to_le_bytes());
+    a[9..13].copy_from_slice(&seq.to_le_bytes());
+    a
+}
+
+pub struct AudioCipher {
+    key: LessSafeKey,
+}
+
+impl AudioCipher {
+    pub fn new(key: &[u8; 32]) -> Self {
+        Self { key: LessSafeKey::new(UnboundKey::new(&AES_256_GCM, key).unwrap()) }
+    }
+
+    pub fn seal(&self, generation: u16, seq: u32, buf: &mut Vec<u8>) {
+        self.key.seal_in_place_append_tag(nonce(seq), Aad::from(audio_aad(generation, seq)), buf).expect("seal");
+    }
+
+    pub fn open(&self, generation: u16, seq: u32, buf: &mut [u8]) -> Result<usize> {
+        let p = self
+            .key
+            .open_in_place(nonce(seq), Aad::from(audio_aad(generation, seq)), buf)
+            .map_err(|_| ProtoError::AuthFailed)?;
+        Ok(p.len())
+    }
+}
+
 pub fn random_bytes<const N: usize>() -> [u8; N] {
     use ring::rand::SecureRandom;
     let mut b = [0u8; N];

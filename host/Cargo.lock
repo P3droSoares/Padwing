@@ -3367,8 +3367,10 @@ dependencies = [
  "ksni",
  "libc",
  "mdns-sd",
+ "padwing-audio",
  "padwing-display",
  "padwing-encode",
+ "padwing-input",
  "padwing-proto",
  "rcgen",
  "rustls",
@@ -3383,6 +3385,16 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "zbus",
+]
+
+[[package]]
+name = "padwing-audio"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "libc",
+ "padwing-proto",
+ "tracing",
 ]
 
 [[package]]
@@ -3410,6 +3422,15 @@ dependencies = [
  "openh264",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "padwing-input"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "libc",
+ "tracing",
 ]
 
 [[package]]

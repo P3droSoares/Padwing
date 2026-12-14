@@ -1,0 +1,14 @@
+# Build output (tv/app/build.sh)
+out/
+build/
+app/js/devlog.js
+__pycache__/
+# Prototype build artifacts (probe/, latency/)
+probe/probe.js
+probe/probe.js.mem
+probe/probe.wasm
+probe/probe.worker.js
+latency/player.js
+latency/player.js.mem
+latency/player.wasm
+latency/player.worker.js

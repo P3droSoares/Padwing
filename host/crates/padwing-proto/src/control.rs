@@ -36,6 +36,18 @@ pub mod bye {
     pub const REJECTED: u8 = 5;
 }
 
+/// Client kinds and capability bits of the `Hello` extension.
+pub mod caps {
+    pub const KIND_TABLET: u8 = 0;
+    pub const KIND_TV: u8 = 1;
+    pub const AUDIO_PCM: u8 = 1;
+    pub const GAMEPAD: u8 = 2;
+}
+
+pub mod audio_codec {
+    pub const PCM_S16LE: u8 = 0;
+}
+
 pub mod status {
     pub const INFO: u8 = 0;
     pub const DISPLAY_FAILED: u8 = 1;
@@ -56,6 +68,10 @@ pub enum Message {
         refresh_hz: u16,
         codec_mask: u8,
         profile: u8,
+        /// Optional extension (§3.1): 0 tablet, 1 TV. Absent = 0.
+        client_kind: u8,
+        /// Optional extension (§3.1): `caps::*` bits. Absent = 0.
+        caps: u8,
     },
     PairProof { hmac: [u8; 32] },
     RequestIdr,
@@ -70,6 +86,10 @@ pub enum Message {
     Input(Vec<InputEvent>),
     SetProfile(u8),
     DisplayChanged { width: u32, height: u32 },
+    /// A controller appeared (`present = true`) or went away on the client.
+    GamepadAttach { index: u8, present: bool, name: String },
+    /// Full state of one controller (§3.4).
+    GamepadState { index: u8, buttons: u32, axes: [i16; 6], time_us: u64 },
     // host -> client
     Welcome { version: u16, host_name: String, host_id: String, paired: bool, pair_nonce: [u8; 16] },
     PairResult { ok: bool, attempts_left: u8 },
@@ -84,6 +104,8 @@ pub enum Message {
         session_id: u32,
     },
     Status { code: u8, message: String },
+    /// Sent before `StreamConfig` when the client asked for audio (§3.2, §5.4).
+    AudioConfig { generation: u16, codec: u8, sample_rate: u32, channels: u8, frame_samples: u16, audio_key: [u8; 32] },
     // both
     Ping(u64),
     Pong { echoed: u64, responder: u64 },
@@ -105,6 +127,9 @@ impl Message {
             Message::SetProfile(_) => 0x0A,
             Message::Bye { .. } => 0x0B,
             Message::DisplayChanged { .. } => 0x0D,
+            Message::GamepadAttach { .. } => 0x10,
+            Message::GamepadState { .. } => 0x11,
+            Message::AudioConfig { .. } => 0x85,
             Message::Welcome { .. } => 0x81,
             Message::PairResult { .. } => 0x82,
             Message::StreamConfig { .. } => 0x83,
@@ -120,7 +145,19 @@ impl Message {
         out.push(self.type_id());
         let mut w = Writer(out);
         match self {
-            Message::Hello { version, device_name, model, width, height, dpi, refresh_hz, codec_mask, profile } => {
+            Message::Hello {
+                version,
+                device_name,
+                model,
+                width,
+                height,
+                dpi,
+                refresh_hz,
+                codec_mask,
+                profile,
+                client_kind,
+                caps,
+            } => {
                 w.u16(*version)
                     .str(device_name)
                     .str(model)
@@ -130,6 +167,23 @@ impl Message {
                     .u16(*refresh_hz)
                     .u8(*codec_mask)
                     .u8(*profile);
+                // The extension is written only when used, so tablet bytes stay as before.
+                if *client_kind != 0 || *caps != 0 {
+                    w.u8(*client_kind).u8(*caps);
+                }
+            }
+            Message::GamepadAttach { index, present, name } => {
+                w.u8(*index).u8(*present as u8).str(name);
+            }
+            Message::GamepadState { index, buttons, axes, time_us } => {
+                w.u8(*index).u32(*buttons);
+                for a in axes {
+                    w.u16(*a as u16);
+                }
+                w.u64(*time_us);
+            }
+            Message::AudioConfig { generation, codec, sample_rate, channels, frame_samples, audio_key } => {
+                w.u16(*generation).u8(*codec).u32(*sample_rate).u8(*channels).u16(*frame_samples).bytes(audio_key);
             }
             Message::PairProof { hmac } => {
                 w.bytes(hmac);
@@ -217,6 +271,8 @@ impl Message {
                 refresh_hz: r.u16()?,
                 codec_mask: r.u8()?,
                 profile: r.u8().unwrap_or(0),
+                client_kind: r.u8().unwrap_or(0),
+                caps: r.u8().unwrap_or(0),
             },
             0x03 => Message::PairProof { hmac: r.arr()? },
             0x05 => Message::RequestIdr,
@@ -241,6 +297,24 @@ impl Message {
             0x0A => Message::SetProfile(r.u8()?),
             0x0B => Message::Bye { reason: r.u8()?, message: r.str()? },
             0x0D => Message::DisplayChanged { width: r.u32()?, height: r.u32()? },
+            0x10 => Message::GamepadAttach { index: r.u8()?, present: r.u8()? != 0, name: r.str()? },
+            0x11 => {
+                let index = r.u8()?;
+                let buttons = r.u32()?;
+                let mut axes = [0i16; 6];
+                for a in axes.iter_mut() {
+                    *a = r.u16()? as i16;
+                }
+                Message::GamepadState { index, buttons, axes, time_us: r.u64()? }
+            }
+            0x85 => Message::AudioConfig {
+                generation: r.u16()?,
+                codec: r.u8()?,
+                sample_rate: r.u32()?,
+                channels: r.u8()?,
+                frame_samples: r.u16()?,
+                audio_key: r.arr()?,
+            },
             0x81 => Message::Welcome {
                 version: r.u16()?,
                 host_name: r.str()?,
@@ -310,6 +384,21 @@ mod tests {
                 refresh_hz: 120,
                 codec_mask: 3,
                 profile: 0,
+                client_kind: 0,
+                caps: 0,
+            },
+            Message::Hello {
+                version: 1,
+                device_name: "TV".into(),
+                model: "QN55".into(),
+                width: 1920,
+                height: 1080,
+                dpi: 160,
+                refresh_hz: 60,
+                codec_mask: 3,
+                profile: 2,
+                client_kind: caps::KIND_TV,
+                caps: caps::AUDIO_PCM | caps::GAMEPAD,
             },
             Message::PairProof { hmac: [7; 32] },
             Message::RequestIdr,
@@ -324,6 +413,8 @@ mod tests {
             Message::Input(vec![InputEvent { kind: 0, id: 1, x: 100, y: 65535 }]),
             Message::SetProfile(2),
             Message::DisplayChanged { width: 1600, height: 2560 },
+            Message::GamepadAttach { index: 1, present: true, name: "Xbox Wireless Controller".into() },
+            Message::GamepadState { index: 0, buttons: 0x8001, axes: [-32767, 0, 100, -100, 32767, 0], time_us: 99 },
             Message::Welcome {
                 version: 1,
                 host_name: "pc".into(),
@@ -343,6 +434,14 @@ mod tests {
                 session_id: 42,
             },
             Message::Status { code: 1, message: "falhou ção".into() },
+            Message::AudioConfig {
+                generation: 1,
+                codec: audio_codec::PCM_S16LE,
+                sample_rate: 48_000,
+                channels: 2,
+                frame_samples: 240,
+                audio_key: [5; 32],
+            },
             Message::Ping(123),
             Message::Pong { echoed: 1, responder: 2 },
             Message::Bye { reason: 0, message: String::new() },

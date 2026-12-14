@@ -1,0 +1,11 @@
+[package]
+name = "padwing-input"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Virtual game controllers (uinput) for Padwing clients"
+
+[dependencies]
+libc = "0.2"
+anyhow.workspace = true
+tracing.workspace = true

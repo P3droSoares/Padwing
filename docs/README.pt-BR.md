@@ -13,6 +13,9 @@ para ele, mudar a posição nas Configurações de Tela e usar o toque.
 - **Nada para instalar por fora:** um binário no Linux e um APK no tablet.
   FFmpeg/NVENC e o codificador por software (OpenH264) vão embutidos. O
   driver NVIDIA, se existir, é usado; sem ele o Padwing codifica por software.
+- **TV Samsung também (experimental):** um app Tizen transforma uma TV
+  Samsung (2021 ou mais nova) em mais um monitor, com o som do PC e
+  controles de videogame. Veja [tv-setup.md](tv-setup.md) (em inglês).
 - **Seguro:** pareamento por código de 6 dígitos e TLS 1.3 com certificados
   fixados. O vídeo é cifrado com AES‑256‑GCM, e nada sai da sua rede local.
 
@@ -136,6 +139,8 @@ docs/design/             plano original do projeto
 ```
 
 Testes: `cd host && cargo test` e `cd android && ./gradlew testDebugUnitTest`.
+
+App da TV Samsung: `scripts/setup-tv-dev.sh` e depois `tv/app/build.sh` (detalhes em [tv-setup.md](tv-setup.md)).
 
 ## Licenças
 

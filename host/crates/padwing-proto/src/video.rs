@@ -19,6 +19,32 @@ pub mod kind {
     pub const DISCOVER: u8 = 4;
     /// Reply to DISCOVER (host → client): the same public data mDNS announces.
     pub const ANNOUNCE: u8 = 5;
+    /// One encrypted audio frame (host → client), §5.4.
+    pub const AUDIO: u8 = 6;
+}
+
+/// Most PCM bytes one audio datagram may carry (room for header and tag).
+pub const MAX_AUDIO_PAYLOAD: usize = MAX_DATAGRAM - HEADER_LEN - crate::crypto::TAG_LEN;
+
+/// Builds an audio datagram: header (`frame_id` = sequence) + sealed PCM.
+pub fn encode_audio(cipher: &crate::crypto::AudioCipher, generation: u16, seq: u32, capture_us: u32, pcm: &[u8]) -> Vec<u8> {
+    assert!(pcm.len() <= MAX_AUDIO_PAYLOAD);
+    let mut sealed = pcm.to_vec();
+    cipher.seal(generation, seq, &mut sealed);
+    let mut v = vec![0u8; HEADER_LEN];
+    Header { kind: kind::AUDIO, generation, frag_count: 1, frame_id: seq, capture_us, ..Default::default() }.write(&mut v);
+    v.extend_from_slice(&sealed);
+    v
+}
+
+/// Decodes an audio datagram in place; returns the header and the PCM length.
+pub fn decode_audio(cipher: &crate::crypto::AudioCipher, b: &mut [u8]) -> Result<(Header, usize)> {
+    let h = Header::parse(b)?;
+    if h.kind != kind::AUDIO {
+        return Err(ProtoError::BadPacket);
+    }
+    let n = cipher.open(h.generation, h.frame_id, &mut b[HEADER_LEN..])?;
+    Ok((h, n))
 }
 
 /// DISCOVER must be at least this long, and ANNOUNCE is never longer, so a

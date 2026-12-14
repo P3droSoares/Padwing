@@ -96,7 +96,7 @@ impl ksni::Tray for PadwingTray {
         if matches!(self.st.phase.as_str(), "connected" | "connecting" | "pairing" | "lingering") {
             v.push(
                 StandardItem {
-                    label: "Desconectar o tablet".into(),
+                    label: "Desconectar o aparelho".into(),
                     icon_name: "network-disconnect".into(),
                     activate: Box::new(|t: &mut Self| t.d.disconnect()),
                     ..Default::default()
@@ -132,9 +132,9 @@ pub fn status_line(s: &UiState) -> String {
         "connected" => format!("Conectado a {}", s.device),
         "connecting" => format!("Conectando {}…", s.device),
         "pairing" => format!("Código de pareamento: {} {}", s.pin.get(..3).unwrap_or(""), s.pin.get(3..).unwrap_or("")),
-        "lingering" => "Aguardando o tablet voltar…".into(),
+        "lingering" => "Aguardando o aparelho voltar…".into(),
         "disabled" => "Desativado".into(),
-        _ => "Aguardando o tablet".into(),
+        _ => "Aguardando um aparelho".into(),
     }
 }
 

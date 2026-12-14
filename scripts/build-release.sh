@@ -3,6 +3,7 @@
 #   out/padwing                 Linux program (single binary, drivers embedded)
 #   out/padwing-android-<ver>.apk          Android app (signed)
 #   out/padwing-linux-x86_64-<ver>.tar.gz  binary + installer + README
+#   out/padwing-tv-<ver>.wgt               Samsung TV app (only if scripts/setup-tv-dev.sh was run)
 #
 # Signing the APK: set PADWING_KEYSTORE and PADWING_KEYSTORE_PASSWORD, or keep the
 # local key in .devtools/keystore/ (created by this script on first run;
@@ -51,6 +52,14 @@ cp "$ROOT/README.md" "$P/"
 tar -C "$STAGE" -czf "$OUT/padwing-linux-x86_64-$VERSION.tar.gz" "padwing-$VERSION"
 rm -rf "$STAGE"
 
-(cd "$OUT" && sha256sum "padwing-android-$VERSION.apk" "padwing-linux-x86_64-$VERSION.tar.gz" > SHA256SUMS)
+FILES=("padwing-android-$VERSION.apk" "padwing-linux-x86_64-$VERSION.tar.gz")
+if [ -x "$D/tizen-studio/tools/ide/bin/tizen" ]; then
+    step "TV Samsung: app .wgt"
+    unset PADWING_TV_DEVLOG
+    "$ROOT/tv/app/build.sh" "$OUT"
+    mv "$OUT/padwing-tv.wgt" "$OUT/padwing-tv-$VERSION.wgt"
+    FILES+=("padwing-tv-$VERSION.wgt")
+fi
+(cd "$OUT" && sha256sum "${FILES[@]}" > SHA256SUMS)
 step "Pronto:"
 ls -lh "$OUT"

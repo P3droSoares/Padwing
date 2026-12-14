@@ -342,11 +342,11 @@ export component MainWindow inherits Window {
                     vertical-stretch: 1;
                     HorizontalLayout { alignment: center; Illustration { tint: root.enabled ? Theme.accent : Theme.border; pulse: root.enabled; } }
                     Text {
-                        text: root.enabled ? "Abra o Padwing no tablet" : "Padwing desativado";
+                        text: root.enabled ? "Abra o Padwing no tablet ou na TV" : "Padwing desativado";
                         color: Theme.text; font-size: 20px; font-weight: 600; horizontal-alignment: center;
                     }
                     Label {
-                        text: root.enabled ? "O PC e o tablet precisam estar na mesma rede Wi‑Fi. A conexão começa sozinha." : "Ative para que o tablet possa se conectar.";
+                        text: root.enabled ? "O PC e o aparelho precisam estar na mesma rede. A conexão começa sozinha." : "Ative para que tablets e TVs possam se conectar.";
                         color: Theme.text2; horizontal-alignment: center;
                     }
                 }
@@ -359,7 +359,7 @@ export component MainWindow inherits Window {
                             StatusDot { y: (parent.height - self.height) / 2; c: root.enabled ? Theme.success : Theme.text2; }
                             Label { text: root.host-name; font-weight: 600; }
                         }
-                        Caption { text: root.addresses == "" ? "Sem rede local detectada" : "Endereço para digitar no tablet: " + root.addresses; }
+                        Caption { text: root.addresses == "" ? "Sem rede local detectada" : "Endereço para digitar no aparelho: " + root.addresses; }
                     }
                 }
                 Toggle {
@@ -375,7 +375,7 @@ export component MainWindow inherits Window {
                 alignment: center;
                 vertical-stretch: 1;
                 Text { text: "Parear com " + root.device; color: Theme.text; font-size: 20px; font-weight: 600; horizontal-alignment: center; wrap: word-wrap; }
-                Label { text: "Digite este código no tablet:"; color: Theme.text2; horizontal-alignment: center; }
+                Label { text: "Digite este código no aparelho:"; color: Theme.text2; horizontal-alignment: center; }
                 Text {
                     text: root.pin-display;
                     color: Theme.text; font-size: 44px; font-weight: 700; letter-spacing: 4px;
@@ -412,8 +412,8 @@ export component MainWindow inherits Window {
                 alignment: center;
                 vertical-stretch: 1;
                 HorizontalLayout { alignment: center; Illustration { tint: Theme.warning; pulse: true; } }
-                Text { text: "Aguardando o tablet voltar…"; color: Theme.text; font-size: 18px; font-weight: 600; horizontal-alignment: center; }
-                Label { text: "A tela do tablet continua no lugar por alguns segundos para suas janelas não pularem de monitor."; color: Theme.text2; horizontal-alignment: center; }
+                Text { text: "Aguardando o aparelho voltar…"; color: Theme.text; font-size: 18px; font-weight: 600; horizontal-alignment: center; }
+                Label { text: "A tela extra continua no lugar por alguns segundos para suas janelas não pularem de monitor."; color: Theme.text2; horizontal-alignment: center; }
                 Button { text: "Remover a tela agora"; clicked => { root.disconnect(); } }
             }
 
@@ -463,7 +463,7 @@ export component MainWindow inherits Window {
                 }
                 VerticalLayout {
                     spacing: 6px;
-                    Caption { text: "Posição do tablet em relação ao monitor"; }
+                    Caption { text: "Posição da tela extra em relação ao monitor"; }
                     Segmented {
                         options: ["Esquerda", "Direita", "Acima", "Abaixo"];
                         selected: root.position - 1;
@@ -498,7 +498,7 @@ export component MainWindow inherits Window {
                 VerticalLayout {
                     spacing: 8px;
                     Text { text: "Tablets pareados"; color: Theme.text; font-size: 16px; font-weight: 600; }
-                    if root.devices.length == 0: Caption { text: "Nenhum tablet pareado ainda."; }
+                    if root.devices.length == 0: Caption { text: "Nenhum aparelho pareado ainda."; }
                     for d in root.devices: Card {
                         HorizontalLayout {
                             padding: 12px;
